@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamIA</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/"><img src="favicon.svg" alt=""> StreamIA</a>
+    <form id="global-search" class="search" role="search">
+      <input type="search" name="q" placeholder="Buscar lo que se dice en todos los vídeos…" autocomplete="off">
+    </form>
+    <span id="sys-badge" class="badge"></span>
+  </header>
+
+  <!-- Vista 1: biblioteca -->
+  <main id="view-library" class="page">
+    <section id="search-results" class="panel" hidden></section>
+
+    <section class="panel add">
+      <h2>Añadir vídeo</h2>
+      <div class="add-forms">
+        <form id="upload-form">
+          <label class="drop" id="drop">
+            <input type="file" name="file" accept="video/*,.mkv" required>
+            <span id="drop-text">Arrastra un vídeo aquí o <u>elige un fichero</u></span>
+          </label>
+          <input type="text" name="title" placeholder="Título (opcional)">
+          <button type="submit">Subir</button>
+          <progress id="upload-progress" max="100" value="0" hidden></progress>
+        </form>
+        <form id="url-form">
+          <input type="url" name="url" placeholder="https://…/video.mp4" required>
+          <input type="text" name="title" placeholder="Título (opcional)">
+          <button type="submit">Descargar desde URL</button>
+        </form>
+      </div>
+      <p id="add-msg" class="msg"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Biblioteca</h2>
+      <div id="grid" class="grid"></div>
+      <p id="empty" class="muted" hidden>Todavía no hay vídeos. Sube uno para empezar.</p>
+    </section>
+  </main>
+
+  <!-- Vista 2: reproductor -->
+  <main id="view-player" class="page" hidden>
+    <a href="#/" class="back">← Biblioteca</a>
+    <h1 id="v-title"></h1>
+    <div class="player-layout">
+      <div class="col-main">
+        <div class="video-wrap">
+          <video id="video" controls playsinline></video>
+          <div id="processing" class="processing" hidden></div>
+        </div>
+        <div id="chapter-bar" class="chapter-bar" title="Capítulos"></div>
+        <div class="toolbar">
+          <label>Calidad
+            <select id="quality"><option value="-1">Auto</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="subs-toggle" checked> Subtítulos <kbd>C</kbd></label>
+          <span id="stats" class="stats"></span>
+        </div>
+        <p id="summary" class="summary" hidden></p>
+
+        <details class="panel" open>
+          <summary>Compresión y streaming</summary>
+          <div class="table-wrap"><table id="compression"></table></div>
+          <h4>Cambios de calidad (ABR)</h4>
+          <ol id="abr-log" class="abr-log"></ol>
+        </details>
+        <p class="muted keys">Atajos: <kbd>Espacio</kbd> reproducir · <kbd>J</kbd>/<kbd>L</kbd> ±10 s ·
+          <kbd>N</kbd>/<kbd>P</kbd> capítulo siguiente/anterior · <kbd>C</kbd> subtítulos · <kbd>/</kbd> buscar</p>
+      </div>
+
+      <aside class="col-side panel">
+        <input type="search" id="t-search" placeholder="Buscar en este vídeo…" autocomplete="off">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="chapters">Capítulos</button>
+          <button class="tab" data-tab="transcript">Transcripción</button>
+        </div>
+        <ol id="chapters" class="list"></ol>
+        <div id="transcript" class="list transcript" hidden></div>
+        <div id="t-results" class="list" hidden></div>
+        <p id="side-msg" class="muted"></p>
+      </aside>
+    </div>
+  </main>
+
+  <script src="vendor/hls.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+\section{Decisiones y justificación de diseño e implementación}
+\label{sec:diseno}
+
+\subsection{Arquitectura y tecnologías}
+
+Se eligió una \textbf{aplicación web cliente-servidor} porque separa el trabajo pesado (codificar vídeo y ejecutar modelos de IA) de la interfaz, que así funciona en cualquier dispositivo con navegador, incluido un móvil de la misma red. La tabla~\ref{tab:tecnologias} recoge las tecnologías empleadas.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Parte} & \textbf{Tecnología} & \textbf{Motivo de la elección} \\
+\midrule
+Servidor & Python 3 + FastAPI~\cite{fastapi} & Ecosistema de IA y multimedia en Python; API REST con validación y documentación automática (\texttt{/docs}). \\
+Codificación & ffmpeg~\cite{ffmpeg} (\texttt{imageio-ffmpeg}) & Estándar de facto; el paquete incluye el ejecutable, así que no hay que instalarlo aparte. \\
+Transcripción & faster-whisper~\cite{fasterwhisper} & Whisper reimplementado sobre CTranslate2: hasta 4 veces más rápido en CPU y con menos memoria. \\
+Capítulos & API de Anthropic (Claude) & Salidas estructuradas en JSON garantizadas por un esquema~\cite{anthropic-structured}. Opcional. \\
+Reproductor & hls.js~\cite{hlsjs} & Reproduce HLS en navegadores sin soporte nativo mediante Media Source Extensions. \\
+Interfaz & HTML, CSS y JavaScript & Sin compilación ni dependencias: la carpeta \texttt{web/} se sirve tal cual. \\
+\bottomrule
+\end{tabularx}
+\caption{Tecnologías de \app{} y justificación.}
+\label{tab:tecnologias}
+\end{table}
+
+El procesado de un vídeo dura de segundos a minutos, de modo que no puede hacerse dentro de la petición HTTP. La API guarda el fichero, crea su carpeta con un \texttt{meta.json} y lo pone en una \textbf{cola}; un hilo de trabajo procesa los vídeos de uno en uno, para no repartir la CPU entre varios a la vez, y va escribiendo el paso y el porcentaje en el \texttt{meta.json}. El cliente consulta ese estado cada 1,5~s. Al arrancar, los vídeos que quedaron a medias se vuelven a encolar y se retoman desde el último paso terminado. Se descartó una base de datos: con una carpeta por vídeo y ficheros JSON basta para el volumen previsto y la aplicación no necesita configurar nada.
+
+\subsection{Compresión y \textit{streaming} adaptativo}
+
+\paragraph{HLS frente a otras opciones.} La descarga progresiva de un único MP4 obliga a elegir una sola calidad: o se atasca con conexiones lentas o desperdicia calidad con las rápidas. Los protocolos de \textit{streaming} adaptativo sobre HTTP resuelven esto. Entre HLS~\cite{rfc8216} y MPEG-DASH~\cite{dash} se eligió HLS porque Safari lo reproduce de forma nativa, hls.js lo cubre en el resto de navegadores y ffmpeg lo genera directamente. En HLS, una lista maestra (\texttt{master.m3u8}) enumera las calidades disponibles con su ancho de banda y resolución, y cada calidad tiene su propia lista de segmentos.
+
+\paragraph{Códecs.} Se usa H.264~\cite{h264} (perfil \textit{Main}) para el vídeo y AAC~\cite{aac} para el audio porque son los únicos que reproduce cualquier navegador y dispositivo. Códecs más eficientes como H.265, AV1 u Opus reducirían el tamaño, pero su soporte en HLS y en los navegadores sigue siendo desigual.
+
+\paragraph{Escalera de calidades.} La tabla~\ref{tab:escalera} muestra las tres versiones. Solo se generan las que no superan el lado corto del original, para no ampliar el vídeo; la escala se aplica sobre el lado corto, así que los vídeos verticales del móvil también funcionan. El \textit{bitrate} se limita con \texttt{maxrate} y \texttt{bufsize} para que cada versión respete el ancho de banda que anuncia la lista maestra, y se usa el \textit{preset} \texttt{veryfast} de x264 para que la codificación sea rápida en un portátil.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Versión} & \textbf{Lado corto} & \textbf{Vídeo} & \textbf{Audio} \\
+\midrule
+360p & 360 px & 800 kbit/s & 96 kbit/s \\
+720p & 720 px & 2800 kbit/s & 128 kbit/s \\
+1080p & 1080 px & 5000 kbit/s & 160 kbit/s \\
+\bottomrule
+\end{tabular}
+\caption{Escalera de calidades (H.264 + AAC estéreo a 48~kHz).}
+\label{tab:escalera}
+\end{table}
+
+\paragraph{Segmentos y fotogramas clave.} Para que el reproductor pueda cambiar de calidad entre dos segmentos, todos tienen que empezar por un fotograma clave y los cortes deben coincidir en todas las versiones. Por eso se fuerza un fotograma clave cada 2~s (\texttt{-force\_key\_frames}) y se desactivan los fotogramas clave por cambio de escena (\texttt{-sc\_threshold 0}). Así el GOP es fijo e igual en las tres calidades, y los segmentos de 4~s quedan alineados. Segmentos más cortos permiten reaccionar antes a los cambios de red, pero aumentan el número de peticiones y la sobrecarga de cabeceras; 4~s es un término medio habitual. Las tres versiones se codifican en una sola ejecución de ffmpeg: el vídeo se decodifica una vez y se divide con el filtro \texttt{split}.
+
+\paragraph{Resultados.} La tabla~\ref{tab:resultados} muestra los datos de compresión del vídeo de prueba, tal como los presenta la propia aplicación.
+
+\begin{table}[ht]
+\centering
+\small
+\pendiente{rellenar con los datos del vídeo de la demo}
+\caption{Compresión del vídeo de prueba.}
+\label{tab:resultados}
+\end{table}
+
+\paragraph{Reproducción adaptativa.} En el cliente, hls.js descarga la lista maestra, mide la velocidad a la que llegan los segmentos y calcula una media móvil exponencial del ancho de banda; con ella elige la calidad más alta que puede mantener sin vaciar el búfer. El usuario puede fijar una calidad a mano o volver al modo automático. La interfaz muestra la calidad actual, la estimación de ancho de banda, los segundos de búfer y un registro de cada cambio, lo que permite comprobar el comportamiento limitando la red desde las herramientas de desarrollo del navegador.
+
+\subsection{Transcripción y subtítulos}
+
+Se usa Whisper porque es multilingüe, robusto frente al ruido y puede ejecutarse en local sin coste~\cite{radford2023whisper}. Con faster-whisper, el modelo \texttt{small} cuantizado a enteros de 8 bits ofrece buena precisión en español y transcribe más rápido que el tiempo real en un portátil. El modelo se puede cambiar en la configuración (\texttt{tiny}, \texttt{base}, \texttt{medium}\ldots) según el equipo. Se activa el filtro de detección de voz (VAD) para saltar los silencios, donde Whisper tiende a inventar texto.
+
+Se piden \textbf{tiempos por palabra}. Los segmentos de Whisper pueden durar hasta 30~s, demasiado para un subtítulo, así que las palabras se reagrupan en subtítulos de 84 caracteres como máximo, repartidos en dos líneas, de 6~s como máximo y cortando también en los finales de frase y las pausas de más de 1~s. Los subtítulos se guardan en WebVTT y se cargan con un elemento \texttt{<track>}. Se descartó incluirlos como pista de subtítulos dentro del HLS porque exige segmentarlos y sincronizar sus marcas de tiempo con las del vídeo, sin ventaja para un vídeo bajo demanda.
+
+\subsection{Capítulos}
+
+\paragraph{Con Claude.} Si hay clave de API, se envía a Claude la transcripción con la marca de tiempo de cada frase y se le pide que divida el vídeo por cambios de tema, con títulos cortos y un resumen de dos o tres frases. La respuesta se restringe con un esquema JSON (\textit{structured outputs}), de modo que siempre llega en un formato válido. Después se ordenan los capítulos, se descartan los que empiezan a menos de 10~s del anterior y se fuerza que el primero empiece en 0. Si la petición falla (sin conexión, clave no válida o sin saldo), se pasa automáticamente al método local.
+
+\paragraph{Método local.} Sin IA externa, se fija un número de capítulos proporcional a la duración (uno por minuto, hasta 10) y, alrededor de cada punto de corte ideal, se elige la \textbf{pausa más larga} entre frases, ya que los cambios de tema suelen coincidir con silencios. Cada capítulo se titula con sus tres palabras más representativas según TF-IDF~\cite{salton1988}: palabras frecuentes en ese capítulo y poco frecuentes en los demás, tras eliminar palabras vacías. Los títulos son menos naturales que los de Claude, pero el método es gratuito, inmediato y funciona sin conexión.
+
+\subsection{Búsqueda}
+
+La búsqueda recorre la transcripción sin distinguir mayúsculas ni tildes: se normaliza el texto quitando los diacríticos carácter a carácter, lo que conserva la longitud y permite resaltar las coincidencias sobre el texto original. Con varias palabras se exige que aparezcan todas en la misma frase. Gracias a los tiempos por palabra, el resultado salta al instante en que se pronuncia la palabra buscada y no al inicio de la frase.
+
+\subsection{Empaquetado}
+
+La aplicación se arranca con \texttt{run.bat} en Windows o \texttt{run.sh} en Linux y macOS. El script crea un entorno virtual de Python, instala las dependencias con versiones fijadas en \texttt{requirements.txt}, arranca el servidor y abre el navegador. Se descartó Docker porque en Windows requiere instalar Docker Desktop y WSL~2, mucho más pesado que Python. hls.js se incluye en el repositorio para que la interfaz no dependa de Internet. La configuración opcional (clave de API, modelo de Whisper, puerto) se lee de un fichero \texttt{.env} que no se sube al repositorio.

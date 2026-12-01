@@ -53,14 +53,28 @@ Es **distinto del trabajo teórico** (el ensayo sobre Opus, en otro repositorio)
 ## 5. Reparto y estado
 
 - [x] Repositorio y estructura.
-- [x] Aplicación base: subida/descarga, compresión HLS, reproductor, subtítulos, capítulos, búsqueda (Manuel).
+- [x] Aplicación base: subida/descarga, compresión HLS, reproductor, subtítulos, capítulos, búsqueda (Manuel). Probada de extremo a extremo con un vídeo de prueba.
 - [ ] Probar con el vídeo de la demo y pulir la interfaz.
 - [ ] Probar la instalación desde cero en el PC de Arturo (`run.bat`).
-- [ ] Memoria (máx. 12 páginas) — reparto por decidir.
+- [x] Borrador completo de la memoria en `memoria/` (LaTeX; se compila con GitHub Actions o con MiKTeX: `pdflatex`, `bibtex`, `pdflatex` ×2).
+- [ ] Memoria: tabla de resultados con el vídeo de la demo y capturas de pantalla (`memoria/img/captura-biblioteca.png`, `captura-reproductor.png`). Revisar entre los dos y que no pase de 12 páginas.
 - [ ] ZIP de entrega (4 dic).
 - [ ] Diapositivas y ensayo de la demo (9–16 dic).
 
-## 6. Reglas
+## 6. Reparto de ficheros (para evitar conflictos)
+
+Si los dos modificamos el mismo fichero a la vez, al fusionar las ramas hay conflictos. Por eso cada fichero tiene un responsable:
+
+| Responsable | Ficheros |
+|---|---|
+| Manuel | `app/` (todo el servidor), `web/app.js`, `web/index.html`, `web/style.css`, `requirements.txt`, `run.bat`, `run.sh` |
+| Arturo | `memoria/` (texto, capturas en `memoria/img/`, bibliografía) y, más adelante, las diapositivas |
+
+- **No modifiques ficheros del otro integrante.** Si hace falta un cambio en ellos, pídeselo a su dueño o déjalo anotado en el pull request.
+- Antes de empezar cada sesión: `git switch <tu rama>` y `git merge origin/main`, para partir de lo último.
+- Haz pull requests pequeños y frecuentes, mejor que uno enorme al final.
+
+## 7. Reglas
 
 1. Escribe en **español de España**, claro y directo.
 2. **Nunca** subas `.env` (clave de API), `integrantes.txt` ni datos personales (DNI, nº de identificación, correos).

@@ -1,0 +1,23 @@
+\section{Manual de instalación y ejecución}
+\label{sec:instalacion}
+
+\paragraph{Requisitos.} Python 3.10 o superior (\url{https://www.python.org/downloads/}; en Windows, marcar \enquote{Add Python to PATH} durante la instalación), unos 2~GB de espacio libre y conexión a Internet la primera vez. No hace falta instalar ffmpeg ni ningún otro programa.
+
+\paragraph{Instalación y arranque.}
+\begin{enumerate}
+  \item Descargar el código: \texttt{git clone https://github.com/Maanu24sc/Laboratorio-multimedia.git}, o descargar el ZIP desde GitHub (\enquote{Code} $\to$ \enquote{Download ZIP}) y descomprimirlo.
+  \item En Windows, hacer doble clic en \texttt{run.bat}. En Linux o macOS, ejecutar \texttt{./run.sh} desde un terminal en la carpeta del proyecto.
+  \item El script crea un entorno virtual (\texttt{.venv}), instala las dependencias y abre el navegador en \url{http://localhost:8000}. La primera ejecución tarda unos minutos; las siguientes arrancan en segundos.
+  \item Para cerrar la aplicación, pulsar \texttt{Ctrl+C} en la ventana del terminal.
+\end{enumerate}
+
+La primera vez que se procesa un vídeo se descarga el modelo de Whisper (unos 460~MB para \texttt{small}), que queda guardado para las siguientes.
+
+\paragraph{Configuración opcional.} Copiando \texttt{.env.example} como \texttt{.env} se puede ajustar:
+\begin{itemize}
+  \item \texttt{ANTHROPIC\_API\_KEY}: clave de la API de Anthropic, que se obtiene en \url{https://platform.claude.com}. Con ella, los capítulos y el resumen los genera Claude.
+  \item \texttt{WHISPER\_MODEL}: \texttt{tiny} o \texttt{base} para equipos lentos; \texttt{medium} para más precisión.
+  \item \texttt{HOST=0.0.0.0}: permite abrir la aplicación desde otro dispositivo de la red local en \texttt{http://<IP del equipo>:8000}.
+\end{itemize}
+
+\paragraph{Problemas frecuentes.} Si \texttt{run.bat} indica que no encuentra Python, hay que reinstalarlo marcando la opción de añadirlo al PATH. Si el puerto 8000 está ocupado, se puede cambiar con \texttt{PORT} en el \texttt{.env}.

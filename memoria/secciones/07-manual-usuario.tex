@@ -1,0 +1,42 @@
+\section{Manual de usuario}
+\label{sec:manual}
+
+\subsection{Biblioteca: añadir y gestionar vídeos}
+
+La pantalla principal (figura~\ref{fig:biblioteca}) tiene tres partes:
+
+\begin{itemize}
+  \item \textbf{Añadir vídeo.} Se puede arrastrar un fichero al recuadro o pulsar sobre él para elegirlo; el título es opcional. Al pulsar \enquote{Subir} aparece una barra con el progreso de la subida. A la derecha, \enquote{Descargar desde URL} añade un vídeo a partir de un enlace directo a un fichero (por ejemplo, \texttt{.mp4}). Se admiten los formatos habituales: MP4, MKV, MOV, AVI, WebM, etc.
+  \item \textbf{Biblioteca.} Cada vídeo aparece como una tarjeta con su miniatura, duración y estado. Mientras se procesa muestra el paso en curso (descarga, compresión, transcripción o capítulos) y su porcentaje, que se actualizan solos. \enquote{Borrar} elimina el vídeo y todos sus ficheros.
+  \item \textbf{Buscador superior.} Busca una palabra o frase en lo que se dice en todos los vídeos. Los resultados se agrupan por vídeo y, al pulsar uno, se abre el reproductor en ese instante.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\IfFileExists{img/captura-biblioteca.png}{\includegraphics[width=0.9\linewidth]{captura-biblioteca}}{\pendiente{captura de la biblioteca}}
+\caption{Pantalla principal: añadir vídeos y biblioteca.}
+\label{fig:biblioteca}
+\end{figure}
+
+\subsection{Reproductor}
+
+Al pulsar un vídeo se abre el reproductor (figura~\ref{fig:reproductor}). Si todavía se está comprimiendo, se muestra el progreso de cada paso y el vídeo empieza a verse en cuanto termina la compresión, aunque los subtítulos sigan generándose.
+
+\begin{figure}[ht]
+\centering
+\IfFileExists{img/captura-reproductor.png}{\includegraphics[width=\linewidth]{captura-reproductor}}{\pendiente{captura del reproductor}}
+\caption{Reproductor con barra de capítulos, transcripción y datos de compresión.}
+\label{fig:reproductor}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Vídeo y controles.} Los controles habituales del navegador (reproducir, volumen, pantalla completa\ldots). Debajo, la \textbf{barra de capítulos}: cada tramo es un capítulo, se rellena al avanzar y, al pulsarlo, salta a su inicio.
+  \item \textbf{Calidad.} \enquote{Auto} deja que el reproductor elija según la conexión; también se puede fijar 360p, 720p o 1080p. A la derecha se ven la calidad actual, el ancho de banda estimado y los segundos de vídeo en el búfer.
+  \item \textbf{Subtítulos.} Se activan o desactivan con la casilla o con la tecla \texttt{C}.
+  \item \textbf{Panel lateral.} La pestaña \enquote{Capítulos} lista los capítulos con su minuto; \enquote{Transcripción} muestra todo el texto, resalta la frase que se está diciendo y permite saltar a cualquier frase pulsándola. El buscador del panel busca solo en este vídeo y resalta las coincidencias.
+  \item \textbf{Compresión y streaming.} Tabla con el tamaño, la resolución y el \textit{bitrate} de cada calidad frente al original, con la calidad en reproducción resaltada, y el registro de los cambios de calidad.
+\end{itemize}
+
+\paragraph{Atajos de teclado.} \texttt{Espacio}: reproducir o pausar; \texttt{J} y \texttt{L}: retroceder o avanzar 10~s; \texttt{N} y \texttt{P}: capítulo siguiente o anterior; \texttt{C}: subtítulos; \texttt{/}: ir al buscador.
+
+\paragraph{Probar el \textit{streaming} adaptativo.} En Chrome o Edge, abrir las herramientas de desarrollo (\texttt{F12}), pestaña \enquote{Red}, y elegir una limitación como \enquote{3G}. Con la calidad en \enquote{Auto}, el reproductor baja de calidad y el cambio queda anotado en el registro; al quitar la limitación, vuelve a subir.
