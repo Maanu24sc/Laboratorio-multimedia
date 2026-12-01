@@ -61,7 +61,20 @@ Es **distinto del trabajo teórico** (el ensayo sobre Opus, en otro repositorio)
 - [ ] ZIP de entrega (4 dic).
 - [ ] Diapositivas y ensayo de la demo (9–16 dic).
 
-## 6. Reglas
+## 6. Reparto de ficheros (para evitar conflictos)
+
+Si los dos modificamos el mismo fichero a la vez, al fusionar las ramas hay conflictos. Por eso cada fichero tiene un responsable:
+
+| Responsable | Ficheros |
+|---|---|
+| Manuel | `app/` (todo el servidor), `web/app.js`, `web/index.html`, `web/style.css`, `requirements.txt`, `run.bat`, `run.sh` |
+| Arturo | `memoria/` (texto, capturas en `memoria/img/`, bibliografía) y, más adelante, las diapositivas |
+
+- **No modifiques ficheros del otro integrante.** Si hace falta un cambio en ellos, pídeselo a su dueño o déjalo anotado en el pull request.
+- Antes de empezar cada sesión: `git switch <tu rama>` y `git merge origin/main`, para partir de lo último.
+- Haz pull requests pequeños y frecuentes, mejor que uno enorme al final.
+
+## 7. Reglas
 
 1. Escribe en **español de España**, claro y directo.
 2. **Nunca** subas `.env` (clave de API), `integrantes.txt` ni datos personales (DNI, nº de identificación, correos).
