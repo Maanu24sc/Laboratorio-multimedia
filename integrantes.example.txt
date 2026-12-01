@@ -1,0 +1,6 @@
+Proyecto de prácticas - Multimedia (curso 2026-27)
+Aplicación: StreamIA, reproductor HLS con subtítulos, capítulos y búsqueda por IA
+Grupo de prácticas: 10
+
+Arturo Domenech Castellanos - Nº de identificación: ________
+Manuel Sánchez Cabrerizo    - Nº de identificación: ________

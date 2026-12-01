@@ -1,0 +1,38 @@
+# Entorno de Python
+.venv/
+__pycache__/
+*.pyc
+
+# Configuración local: contiene la clave de API, NO se sube
+.env
+
+# Vídeos subidos y procesados (se generan al usar la aplicación)
+media/
+
+# Entrega: contiene datos personales, NO se sube al repo
+integrantes.txt
+*.zip
+
+# Enunciado del profesor
+Enunciado*.pdf
+
+# Auxiliares de LaTeX (memoria)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
