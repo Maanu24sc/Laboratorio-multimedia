@@ -47,7 +47,7 @@ app/                 Servidor (Python, FastAPI)
   transcribe.py      Transcripción con Whisper y subtítulos WebVTT
   chapters.py        Capítulos (Claude o método local)
   search.py          Búsqueda en la transcripción
-web/                 Cliente (HTML, CSS y JavaScript; hls.js en vendor/)
+web/                 Cliente (HTML, CSS y JavaScript; hls.js y las tipografías Inter, Space Grotesk y JetBrains Mono —licencia OFL— en vendor/)
 media/               Vídeos procesados (no se sube al repo)
 run.bat / run.sh     Arranque con un clic
 ```

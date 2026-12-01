@@ -8,10 +8,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand" href="#/"><img src="favicon.svg" alt=""> StreamIA</a>
     <form id="global-search" class="search" role="search">
       <input type="search" name="q" placeholder="Buscar lo que se dice en todos los vídeos…" autocomplete="off">
+      <kbd class="search-key">/</kbd>
     </form>
     <span id="sys-badge" class="badge"></span>
   </header>
@@ -21,13 +24,21 @@
     <section id="search-results" class="panel" hidden></section>
 
     <section class="hero">
-      <div>
-        <h1>Tu biblioteca</h1>
+      <div class="hero-text">
+        <span class="eyebrow"><i class="dot"></i> Streaming adaptativo · Whisper · Capítulos</span>
+        <h1>Tus vídeos, <span class="grad">listos para ver, buscar y entender.</span></h1>
         <p class="muted">Sube un vídeo y StreamIA lo comprime para <i>streaming</i> adaptativo,
           lo transcribe con Whisper y lo divide en capítulos para que puedas buscar lo que se dice.</p>
       </div>
       <div id="lib-stats" class="hero-stats"></div>
     </section>
+
+    <ol class="pipeline" aria-label="Qué hace StreamIA con cada vídeo">
+      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><b>Subida</b><small>fichero, enlace o YouTube</small></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="13" height="4" rx="1"/><rect x="3" y="16" width="8" height="4" rx="1"/></svg></span><b>Compresión HLS</b><small>360p · 720p · 1080p con ffmpeg</small></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Transcripción</b><small>subtítulos con Whisper</small></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="12" r="1.6"/></svg></span><b>Capítulos</b><small>y resumen automático</small></li>
+    </ol>
 
     <section class="panel add">
       <h2>Añadir vídeo</h2>
@@ -35,6 +46,7 @@
         <form id="upload-form">
           <label class="drop" id="drop">
             <input type="file" name="file" accept="video/*,.mkv" required>
+            <span class="drop-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
             <span id="drop-text">Arrastra un vídeo aquí o <u>elige un fichero</u></span>
           </label>
           <input type="text" name="title" placeholder="Título (opcional)">
@@ -64,10 +76,13 @@
     <div id="v-meta" class="chips"></div>
     <div class="player-layout">
       <div class="col-main">
-        <div class="video-wrap">
-          <video id="video" controls playsinline></video>
-          <div id="processing" class="processing" hidden></div>
-          <div id="q-badge" class="q-badge" hidden></div>
+        <div class="stage">
+          <canvas id="ambient" width="32" height="18" aria-hidden="true"></canvas>
+          <div class="video-wrap">
+            <video id="video" controls playsinline></video>
+            <div id="processing" class="processing" hidden></div>
+            <div id="q-badge" class="q-badge" hidden></div>
+          </div>
         </div>
         <div id="chapter-bar" class="chapter-bar" title="Capítulos"></div>
         <div class="toolbar">

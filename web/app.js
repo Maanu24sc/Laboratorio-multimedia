@@ -45,6 +45,9 @@ function debounce(fn, ms) {
 }
 
 // ---------- Navegación ----------
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function enter(el) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
+
 function route() {
   const m = (location.hash || "").match(/^#\/video\/([a-f0-9]{10})(?:\?t=([\d.]+))?/);
   if (m) showPlayer(m[1], m[2] ? parseFloat(m[2]) : null);
@@ -58,7 +61,9 @@ const STEP_LABEL = { download: "Descargando", video: "Comprimiendo", subtitles: 
 
 function showLibrary() {
   $("#view-player").hidden = true;
-  $("#view-library").hidden = false;
+  const lib = $("#view-library");
+  if (lib.hidden) enter(lib);
+  lib.hidden = false;
   document.title = "StreamIA";
   refreshLibrary();
 }
@@ -78,10 +83,36 @@ function renderStats(videos) {
   // Ahorro de espacio: la calidad más alta de cada vídeo frente a su original
   const orig = ready.reduce((n, v) => n + (v.renditions?.length ? v.source_size || 0 : 0), 0);
   const top = ready.reduce((n, v) => n + (v.renditions?.length ? v.renditions[v.renditions.length - 1].size : 0), 0);
-  const tile = (value, label) => `<div class="stat"><b>${value}</b><span>${label}</span></div>`;
-  $("#lib-stats").innerHTML = tile(videos.length, videos.length === 1 ? "vídeo" : "vídeos") +
-    tile(fmt(seconds), "de contenido") + tile(chapters, "capítulos") +
-    (orig ? tile(`${Math.round((1 - top / orig) * 100)} %`, "menos espacio que el original") : "");
+  const tiles = [
+    [videos.length, String, videos.length === 1 ? "vídeo" : "vídeos"],
+    [seconds, fmt, "de contenido"],
+    [chapters, String, "capítulos"],
+  ];
+  if (orig) tiles.push([Math.round((1 - top / orig) * 100), (n) => `${n} %`, "menos espacio que el original"]);
+  const box = $("#lib-stats");
+  if (box.children.length !== tiles.length) {
+    box.innerHTML = tiles.map(() => `<div class="stat"><b data-v="0">0</b><span></span></div>`).join("");
+  }
+  tiles.forEach(([value, format, label], i) => {
+    const tile = box.children[i];
+    tile.querySelector("span").textContent = label;
+    countUp(tile.querySelector("b"), value, format);
+  });
+}
+
+// Cuenta desde el valor anterior hasta el nuevo con una curva suave
+function countUp(el, to, format) {
+  const from = parseFloat(el.dataset.v) || 0;
+  el.dataset.v = to;
+  if (from === to || reduceMotion) { el.textContent = format(to); return; }
+  const t0 = performance.now(), dur = 1100;
+  const step = (now) => {
+    if (parseFloat(el.dataset.v) !== to) return;  // llegó otro valor: manda la animación nueva
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+    el.textContent = format(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 function cardMeta(v) {
@@ -94,25 +125,46 @@ function cardMeta(v) {
   return `<div class="meta">${bits.map((b) => `<span>${esc(b)}</span>`).join("")}</div>`;
 }
 
+const seenCards = new Set();
 function renderGrid(videos) {
   renderStats(videos);
   $("#empty").hidden = videos.length > 0;
+  let n = 0;
   $("#grid").innerHTML = videos.map((v) => {
-    const thumb = v.steps.video === "done" ? `background-image:url('/media/${v.id}/thumb.jpg')` : "";
+    const hasThumb = v.steps.video === "done";
+    const thumb = hasThumb ? `background-image:url('/media/${v.id}/thumb.jpg')` : "";
+    const isNew = !seenCards.has(v.id);
+    seenCards.add(v.id);
     let status;
-    if (v.status === "ready") status = `<span class="status ready">● Listo</span>`;
-    else if (v.status === "error") status = `<span class="status error" title="${esc(v.error)}">● Error</span>`;
+    if (v.status === "ready") status = `<span class="status ready">Listo</span>`;
+    else if (v.status === "error") status = `<span class="status error" title="${esc(v.error)}">Error</span>`;
     else if (v.status === "queued") status = `<span class="status queued">En cola</span>`;
     else status = `<span class="status processing">${STEP_LABEL[v.step] || "Procesando"} ${Math.round(v.progress)}%</span>`;
     const bar = v.status === "processing" ? `<div class="bar"><i style="width:${v.progress}%"></i></div>` : "";
-    return `<article class="card">
-      <a class="thumb" href="#/video/${v.id}" style="${thumb}">${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
+    return `<article class="card${isNew ? " in" : ""}" style="--i:${isNew ? n++ : 0}">
+      <a class="thumb${hasThumb ? "" : " empty"}" href="#/video/${v.id}"><span class="img" style="${thumb}"></span>${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
       <div class="body">
         <a class="title" href="#/video/${v.id}">${esc(v.title)}</a>${bar}${cardMeta(v)}
         <div class="row">${status}<button class="ghost" data-del="${v.id}">Borrar</button></div>
       </div></article>`;
   }).join("");
 }
+
+// Inclinación 3D y foco de luz que sigue al ratón
+$("#grid").addEventListener("pointermove", (e) => {
+  const card = e.target.closest(".card");
+  if (!card || reduceMotion) return;
+  const r = card.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+  card.style.setProperty("--mx", `${px * 100}%`);
+  card.style.setProperty("--my", `${py * 100}%`);
+  card.style.setProperty("--rx", `${(0.5 - py) * 9}deg`);
+  card.style.setProperty("--ry", `${(px - 0.5) * 11}deg`);
+});
+$("#grid").addEventListener("pointerout", (e) => {
+  const card = e.target.closest(".card");
+  if (card && !card.contains(e.relatedTarget)) { card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); }
+});
 
 $("#grid").addEventListener("click", async (e) => {
   const id = e.target.dataset.del;
@@ -221,6 +273,7 @@ let lastLevel = null;  // última calidad reproducida, para el registro de cambi
 
 async function showPlayer(vid, t) {
   $("#view-library").hidden = true;
+  if ($("#view-player").hidden) enter($("#view-player"));
   $("#view-player").hidden = false;
   clearTimeout(libTimer);
   if (current && current.id === vid && loaded.player) {  // mismo vídeo: solo saltar
@@ -240,6 +293,7 @@ async function showPlayer(vid, t) {
 function stopPlayer() {
   clearTimeout(pollTimer);
   clearInterval(statsTimer);
+  stopAmbient();
   if (hls) { hls.destroy(); hls = null; }
   video.pause();
   video.removeAttribute("src");
@@ -355,6 +409,27 @@ function initPlayer() {
     if (pendingSeek != null) { seek(pendingSeek, true); pendingSeek = null; }
   }, { once: true });
   statsTimer = setInterval(updateStats, 500);
+  startAmbient();
+}
+
+// «Ambilight»: una versión diminuta del fotograma actual, muy desenfocada, detrás del vídeo
+let ambientTimer = null;
+const ambient = $("#ambient");
+const ambientCtx = ambient.getContext("2d");
+function paintAmbient() {
+  if (!current || video.readyState < 2) return;
+  try { ambientCtx.drawImage(video, 0, 0, ambient.width, ambient.height); ambient.classList.add("on"); } catch { /* sin fotograma */ }
+}
+video.addEventListener("seeked", paintAmbient);
+video.addEventListener("loadeddata", paintAmbient);
+function startAmbient() {
+  clearInterval(ambientTimer);
+  ambientTimer = setInterval(() => { if (!video.paused) paintAmbient(); }, reduceMotion ? 1000 : 120);
+}
+function stopAmbient() {
+  clearInterval(ambientTimer);
+  ambient.classList.remove("on");
+  ambientCtx.clearRect(0, 0, ambient.width, ambient.height);
 }
 
 function levelName(l) {
@@ -365,6 +440,7 @@ function levelName(l) {
 $("#quality").addEventListener("change", (e) => { if (hls) hls.currentLevel = parseInt(e.target.value, 10); });
 $("#net").addEventListener("change", (e) => {
   netLimit = parseInt(e.target.value, 10);
+  e.target.classList.toggle("limited", netLimit > 0);
   $("#compression").closest("details").open = true;  // para que se vea la gráfica
 });
 
@@ -410,36 +486,48 @@ function drawChart() {
   const max = Math.max(1000, ...hls.levels.map((l) => l.bitrate / 1000)) * 2;
   const x = (t) => w - ((now - t) / win) * w;
   const y = (v) => h - 16 - (Math.min(v, max) / max) * (h - 26);
-  ctx.font = "11px system-ui, sans-serif";
+  ctx.font = "500 11px 'JetBrains Mono', monospace";
   ctx.lineWidth = 1;
   for (const v of [1000, 2500, 5000, 10000, 20000].filter((v) => v < max)) {
-    ctx.strokeStyle = "#2a2f3d";
+    ctx.strokeStyle = "rgba(255,255,255,.07)";
     ctx.beginPath(); ctx.moveTo(0, y(v)); ctx.lineTo(w, y(v)); ctx.stroke();
-    ctx.fillStyle = "#9097a8";
-    ctx.fillText(fmtKbps(v), 6, y(v) - 3);
+    ctx.fillStyle = "#6f7590";
+    ctx.fillText(fmtKbps(v), 8, y(v) - 4);
   }
   if (netLimit) {  // límite de la red simulada
-    ctx.strokeStyle = "#f5b84b"; ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#ffbd4a"; ctx.setLineDash([6, 5]);
     ctx.beginPath(); ctx.moveTo(0, y(netLimit)); ctx.lineTo(w, y(netLimit)); ctx.stroke();
-    ctx.setLineDash([]); ctx.fillStyle = "#f5b84b";
-    ctx.fillText(`red simulada ${fmtKbps(netLimit)}`, w - 150, y(netLimit) - 4);
+    ctx.setLineDash([]); ctx.fillStyle = "#ffbd4a";
+    ctx.fillText(`red simulada ${fmtKbps(netLimit)}`, w - 190, y(netLimit) - 5);
   }
   const pts = samples.filter((s) => now - s.t < win);
-  const line = (key, color, step) => {
-    if (!pts.length) return;
-    ctx.strokeStyle = color; ctx.lineWidth = 2;
+  const path = (key, step) => {
     ctx.beginPath();
     pts.forEach((s, i) => {
       if (i === 0) ctx.moveTo(x(s.t), y(s[key]));
       else { if (step) ctx.lineTo(x(s.t), y(pts[i - 1][key])); ctx.lineTo(x(s.t), y(s[key])); }
     });
     ctx.lineTo(w, y(pts[pts.length - 1][key]));
-    ctx.stroke();
   };
-  line("bw", "#4cc3e6", false);
-  line("level", "#a79bff", true);
-  ctx.fillStyle = "#9097a8";
-  ctx.fillText("últimos 90 s", w - 70, h - 4);
+  const line = (key, color, fill, step) => {
+    if (!pts.length) return;
+    path(key, step);  // área degradada bajo la curva
+    ctx.lineTo(w, h - 16); ctx.lineTo(x(pts[0].t), h - 16); ctx.closePath();
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, fill); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fill();
+    path(key, step);
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+    ctx.shadowColor = color; ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;  // punto brillante en el valor actual
+    ctx.beginPath(); ctx.arc(w - 4, y(pts[pts.length - 1][key]), 3.5, 0, Math.PI * 2); ctx.fill();
+  };
+  line("bw", "#22d3ee", "rgba(34, 211, 238, .28)", false);
+  line("level", "#b3a4ff", "rgba(124, 92, 255, .22)", true);
+  ctx.fillStyle = "#6f7590";
+  ctx.fillText("últimos 90 s", w - 96, h - 4);
 }
 
 function bufferAhead() {
@@ -473,13 +561,14 @@ function renderCompression() {
       <td>${fmtKbps(r.measured_kbps)}</td><td>${fmtBytes(r.size)}</td><td>${num((r.size / orig) * 100, 1)} %</td><td>${r.segments}</td></tr>`).join("");
   const i = m.info || {};
   const t = m.timings || {};
+  const secs = (v) => (v == null ? "—" : num(v, 1) + " s");
   $("#compression").innerHTML = `<thead><tr><th>Versión</th><th>Resolución</th><th>Bitrate objetivo</th><th>Bitrate real</th>
       <th>Tamaño</th><th>% del original</th><th>Segmentos</th></tr></thead><tbody>
       <tr><td>Original (${esc(i.video_codec || "?")}${i.audio_codec ? " + " + esc(i.audio_codec) : ""})</td><td>${i.width}x${i.height}</td><td>—</td>
       <td>${fmtKbps(i.bitrate_kbps)}</td><td>${fmtBytes(orig)}</td><td>100 %</td><td>—</td></tr>${rows}</tbody>
       <caption style="caption-side:bottom;text-align:left;padding-top:.5rem" class="muted">
       H.264 + AAC en segmentos MPEG-TS de 4 s.
-      Tiempos: compresión ${t.video ?? "—"} s · transcripción ${t.subtitles ?? "—"} s · capítulos ${t.chapters ?? "—"} s</caption>`;
+      Tiempos: compresión ${secs(t.video)} · transcripción ${secs(t.subtitles)} · capítulos ${secs(t.chapters)}</caption>`;
 }
 
 async function loadSubtitles() {
@@ -618,6 +707,9 @@ $("#t-search").addEventListener("input", debounce(async (e) => {
 
 // Atajos de teclado
 document.addEventListener("keydown", (e) => {
+  if ($("#view-player").hidden && e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+    e.preventDefault(); $("#global-search input").focus(); return;
+  }
   if ($("#view-player").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
   if (typing) { if (e.key === "Escape") document.activeElement.blur(); return; }
