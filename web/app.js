@@ -18,8 +18,10 @@ function fmt(t) {
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
-const fmtBytes = (b) => (b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " kB");
-const fmtKbps = (k) => (k == null ? "—" : k >= 1000 ? (k / 1000).toFixed(2) + " Mb/s" : k + " kb/s");
+// Números con formato español (coma decimal)
+const num = (x, dec) => x.toLocaleString("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: dec });
+const fmtBytes = (b) => (b >= 1e9 ? num(b / 1e9, 2) + " GB" : b >= 1e6 ? num(b / 1e6, 1) + " MB" : Math.round(b / 1e3) + " kB");
+const fmtKbps = (k) => (k == null ? "—" : k >= 1000 ? num(k / 1000, 2) + " Mb/s" : Math.round(k) + " kb/s");
 const LANGS = { es: "Español", en: "English", ca: "Català", fr: "Français", de: "Deutsch", it: "Italiano", pt: "Português", gl: "Galego", eu: "Euskara" };
 
 function highlight(text, spans) {
@@ -69,7 +71,31 @@ async function refreshLibrary() {
   if (videos.some((v) => v.status === "queued" || v.status === "processing")) libTimer = setTimeout(refreshLibrary, 1500);
 }
 
+function renderStats(videos) {
+  const ready = videos.filter((v) => v.status === "ready");
+  const seconds = ready.reduce((n, v) => n + (v.duration || 0), 0);
+  const chapters = ready.reduce((n, v) => n + (v.chapters?.length || 0), 0);
+  // Ahorro de espacio: la calidad más alta de cada vídeo frente a su original
+  const orig = ready.reduce((n, v) => n + (v.renditions?.length ? v.source_size || 0 : 0), 0);
+  const top = ready.reduce((n, v) => n + (v.renditions?.length ? v.renditions[v.renditions.length - 1].size : 0), 0);
+  const tile = (value, label) => `<div class="stat"><b>${value}</b><span>${label}</span></div>`;
+  $("#lib-stats").innerHTML = tile(videos.length, videos.length === 1 ? "vídeo" : "vídeos") +
+    tile(fmt(seconds), "de contenido") + tile(chapters, "capítulos") +
+    (orig ? tile(`${Math.round((1 - top / orig) * 100)} %`, "menos espacio que el original") : "");
+}
+
+function cardMeta(v) {
+  if (v.status !== "ready") return "";
+  const bits = [];
+  if (v.renditions?.length) bits.push(v.renditions[v.renditions.length - 1].name);
+  if (v.language) bits.push(v.language.toUpperCase());
+  if (v.chapters?.length) bits.push(`${v.chapters.length} cap.`);
+  if (v.chapters_source === "claude") bits.push("IA");
+  return `<div class="meta">${bits.map((b) => `<span>${esc(b)}</span>`).join("")}</div>`;
+}
+
 function renderGrid(videos) {
+  renderStats(videos);
   $("#empty").hidden = videos.length > 0;
   $("#grid").innerHTML = videos.map((v) => {
     const thumb = v.steps.video === "done" ? `background-image:url('/media/${v.id}/thumb.jpg')` : "";
@@ -82,7 +108,7 @@ function renderGrid(videos) {
     return `<article class="card">
       <a class="thumb" href="#/video/${v.id}" style="${thumb}">${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
       <div class="body">
-        <a class="title" href="#/video/${v.id}">${esc(v.title)}</a>${bar}
+        <a class="title" href="#/video/${v.id}">${esc(v.title)}</a>${bar}${cardMeta(v)}
         <div class="row">${status}<button class="ghost" data-del="${v.id}">Borrar</button></div>
       </div></article>`;
   }).join("");
@@ -227,7 +253,10 @@ function stopPlayer() {
   pendingSeek = null;
   for (const id of ["#chapters", "#transcript", "#t-results", "#chapter-bar", "#abr-log", "#compression"]) $(id).innerHTML = "";
   $("#quality").innerHTML = `<option value="-1">Auto</option>`;
-  $("#stats").textContent = "";
+  $("#stats").innerHTML = "";
+  $("#v-meta").innerHTML = "";
+  $("#q-badge").hidden = true;
+  $("#q-badge").textContent = "";
   $("#summary").hidden = true;
   $("#side-msg").textContent = "";
   $("#t-search").value = "";
@@ -242,11 +271,23 @@ async function poll() {
   if (!meta || !current || current.id !== vid) return;
   current = meta;
   renderProgress(meta);
+  renderMeta(meta);
   if (meta.steps.video === "done" && !loaded.player) initPlayer();
   if (meta.steps.video === "done") renderCompression();
   if (meta.steps.subtitles === "done" && !loaded.subs) await loadSubtitles();
   if (["done", "skipped"].includes(meta.steps.chapters) && !loaded.chapters) renderChapters();
   if (meta.status !== "ready" && meta.status !== "error") pollTimer = setTimeout(poll, 1500);
+}
+
+function renderMeta(m) {
+  const i = m.info || {};
+  const chips = [];
+  if (m.duration) chips.push(["Duración", fmt(m.duration)]);
+  if (i.width) chips.push(["Original", `${Math.min(i.width, i.height)}p · ${fmtKbps(i.bitrate_kbps)}`]);
+  if (m.renditions?.length) chips.push(["HLS", m.renditions.map((r) => r.name).join(" / ")]);
+  if (m.language) chips.push(["Idioma", LANGS[m.language] || m.language]);
+  if (m.chapters?.length) chips.push(["Capítulos", `${m.chapters.length} · ${m.chapters_source === "claude" ? "Claude" : "método local"}`]);
+  $("#v-meta").innerHTML = chips.map(([k, t]) => `<span class="chip">${k} <b>${esc(t)}</b></span>`).join("");
 }
 
 function renderProgress(m) {
@@ -344,6 +385,13 @@ function logLevelChange(i) {
   $("#abr-log").prepend(li);
   lastLevel = i;
   renderCompression();
+  // Distintivo sobre el vídeo con la calidad actual; parpadea al cambiar
+  const badge = $("#q-badge");
+  badge.textContent = (hls.autoLevelEnabled ? "AUTO · " : "") + levelName(l);
+  badge.hidden = false;
+  badge.classList.remove("flash");
+  void badge.offsetWidth;  // reinicia la animación
+  badge.classList.add("flash");
 }
 
 // Gráfica de los últimos 90 s: ancho de banda estimado frente al bitrate de la calidad elegida
@@ -403,8 +451,14 @@ function bufferAhead() {
 function updateStats() {
   if (!hls) return;
   const l = hls.levels[hls.currentLevel];
-  const bw = hls.bandwidthEstimate ? (hls.bandwidthEstimate / 1e6).toFixed(1) + " Mb/s" : "—";
-  $("#stats").textContent = `${levelName(l)} ${hls.autoLevelEnabled ? "(auto)" : "(manual)"} · ancho de banda ≈ ${bw} · búfer ${bufferAhead().toFixed(1)} s`;
+  const bw = hls.bandwidthEstimate ? fmtKbps(Math.round(hls.bandwidthEstimate / 1000)) : "—";
+  const buf = bufferAhead();
+  $("#stats").innerHTML =
+    `<span class="chip" title="Calidad que se está reproduciendo"><b>${levelName(l)}</b>${hls.autoLevelEnabled ? "auto" : "manual"}</span>` +
+    `<span class="chip" title="Ancho de banda estimado por hls.js">↓ ${bw}</span>` +
+    `<span class="chip ${buf < 2 && !video.paused ? "low" : ""}" title="Segundos de vídeo descargados por delante">búfer ${num(buf, 1)} s</span>`;
+  if ($("#q-badge").textContent.startsWith("AUTO") !== hls.autoLevelEnabled && l)
+    $("#q-badge").textContent = (hls.autoLevelEnabled ? "AUTO · " : "") + levelName(l);
   drawChart();
 }
 
@@ -416,7 +470,7 @@ function renderCompression() {
   const orig = m.source_size;
   const rows = m.renditions.map((r) => `<tr class="${playingShort === r.short_side ? "playing" : ""}">
       <td>${r.name}</td><td>${r.resolution || "—"}</td><td>${fmtKbps(r.video_kbps + r.audio_kbps)}</td>
-      <td>${fmtKbps(r.measured_kbps)}</td><td>${fmtBytes(r.size)}</td><td>${((r.size / orig) * 100).toFixed(1)} %</td><td>${r.segments}</td></tr>`).join("");
+      <td>${fmtKbps(r.measured_kbps)}</td><td>${fmtBytes(r.size)}</td><td>${num((r.size / orig) * 100, 1)} %</td><td>${r.segments}</td></tr>`).join("");
   const i = m.info || {};
   const t = m.timings || {};
   $("#compression").innerHTML = `<thead><tr><th>Versión</th><th>Resolución</th><th>Bitrate objetivo</th><th>Bitrate real</th>
@@ -438,8 +492,11 @@ async function loadSubtitles() {
   track.src = `/media/${current.id}/subtitles.vtt`;
   video.appendChild(track);
   applySubtitles();
+  // Cada palabra en su <span> con su instante: así se resalta la que se está diciendo (karaoke)
+  const words = (s) => s.words?.length
+    ? s.words.map((w) => `<span class="w" data-s="${w.s}">${esc(w.w)}</span>`).join("") : esc(s.text);
   $("#transcript").innerHTML = transcript.map((s, i) =>
-    `<div class="line" data-i="${i}" data-t="${s.start}"><time>${fmt(s.start)}</time><span>${esc(s.text)}</span></div>`).join("")
+    `<div class="line" data-i="${i}" data-t="${s.start}"><time>${fmt(s.start)}</time><span>${words(s)}</span></div>`).join("")
     || `<p class="muted">No se ha detectado voz en el vídeo.</p>`;
 }
 
@@ -510,6 +567,30 @@ video.addEventListener("timeupdate", () => {
     next?.classList.add("current");
     scrollInto($("#transcript"), next);
   }
+  syncWords();
+});
+
+// Karaoke: dentro de la frase actual, marca las palabras ya dichas y la que suena ahora.
+// timeupdate solo llega unas 4 veces por segundo, así que mientras se reproduce se usa
+// requestAnimationFrame para que el resaltado vaya al ritmo de la voz.
+let wordRaf = 0;
+function syncWords() {
+  const line = $("#transcript .line.current");
+  if (!line) return;
+  const t = video.currentTime;
+  let now = null;
+  for (const w of line.querySelectorAll(".w")) {
+    const said = parseFloat(w.dataset.s) <= t + 0.05;
+    w.classList.toggle("said", said);
+    if (said) now = w;
+  }
+  const prev = $("#transcript .w.now");
+  if (prev !== now) { prev?.classList.remove("now"); now?.classList.add("now"); }
+}
+video.addEventListener("play", () => {
+  cancelAnimationFrame(wordRaf);
+  const loop = () => { syncWords(); if (!video.paused && current) wordRaf = requestAnimationFrame(loop); };
+  loop();
 });
 
 // Pestañas y búsqueda dentro del vídeo

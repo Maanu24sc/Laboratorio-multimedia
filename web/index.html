@@ -20,6 +20,15 @@
   <main id="view-library" class="page">
     <section id="search-results" class="panel" hidden></section>
 
+    <section class="hero">
+      <div>
+        <h1>Tu biblioteca</h1>
+        <p class="muted">Sube un vídeo y StreamIA lo comprime para <i>streaming</i> adaptativo,
+          lo transcribe con Whisper y lo divide en capítulos para que puedas buscar lo que se dice.</p>
+      </div>
+      <div id="lib-stats" class="hero-stats"></div>
+    </section>
+
     <section class="panel add">
       <h2>Añadir vídeo</h2>
       <div class="add-forms">
@@ -52,11 +61,13 @@
   <main id="view-player" class="page" hidden>
     <a href="#/" class="back">← Biblioteca</a>
     <h1 id="v-title"></h1>
+    <div id="v-meta" class="chips"></div>
     <div class="player-layout">
       <div class="col-main">
         <div class="video-wrap">
           <video id="video" controls playsinline></video>
           <div id="processing" class="processing" hidden></div>
+          <div id="q-badge" class="q-badge" hidden></div>
         </div>
         <div id="chapter-bar" class="chapter-bar" title="Capítulos"></div>
         <div class="toolbar">
@@ -73,7 +84,7 @@
             </select>
           </label>
           <label class="check"><input type="checkbox" id="subs-toggle" checked> Subtítulos <kbd>C</kbd></label>
-          <span id="stats" class="stats"></span>
+          <div id="stats" class="stats chips" aria-live="off"></div>
         </div>
         <p id="summary" class="summary" hidden></p>
 
