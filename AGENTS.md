@@ -54,6 +54,7 @@ Es **distinto del trabajo teórico** (el ensayo sobre Opus, en otro repositorio)
 
 - [x] Repositorio y estructura.
 - [x] Aplicación base: subida/descarga, compresión HLS, reproductor, subtítulos, capítulos, búsqueda (Manuel). Probada de extremo a extremo con un vídeo de prueba.
+- [x] Extras para la demo (Arturo): simulación de red con gráfica del ancho de banda y registro de cambios de calidad, búfer corto para que el ABR reaccione en directo, descarga de páginas de vídeo (YouTube…) con yt-dlp. Probado en tiempo real: a 1,1 Mb/s baja de 1080p a 360p sin cortes.
 - [ ] Probar con el vídeo de la demo y pulir la interfaz.
 - [ ] Probar la instalación desde cero en el PC de Arturo (`run.bat`).
 - [x] Borrador completo de la memoria en `memoria/` (LaTeX; se compila con GitHub Actions o con MiKTeX: `pdflatex`, `bibtex`, `pdflatex` ×2).

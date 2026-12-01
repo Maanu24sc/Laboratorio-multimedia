@@ -132,6 +132,14 @@ th:first-child, td:first-child { text-align: left; }
 th { color: var(--muted); font-weight: 500; }
 tr.playing td { color: var(--accent-2); font-weight: 600; }
 .abr-log { font: 12px/1.6 ui-monospace, monospace; color: var(--muted); max-height: 140px; overflow: auto; margin: 0; padding-left: 1.4rem; }
+.abr-log .up { color: var(--ok); }
+.abr-log .down { color: var(--warn); }
+.abr-log time { color: var(--accent-2); }
+#abr-chart { display: block; width: 100%; height: 160px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+.legend { font-size: 12px; color: var(--muted); margin: .4rem 0 0; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.legend .l-bw { background: #4cc3e6; }
+.legend .l-level { background: var(--accent-2); margin-left: .8rem; }
 .keys { font-size: 13px; }
 
 .col-side { position: sticky; top: 72px; display: flex; flex-direction: column; gap: .7rem; max-height: calc(100vh - 90px); }

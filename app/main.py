@@ -1,11 +1,14 @@
 """Servidor web: API REST de la aplicación + entrega del vídeo por HLS + interfaz web."""
+import asyncio
 import logging
 import mimetypes
 import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -73,8 +76,12 @@ class UrlIn(BaseModel):
 def add_from_url(body: UrlIn):
     if not body.url.lower().startswith(("http://", "https://")):
         raise HTTPException(400, "La URL tiene que empezar por http:// o https://")
-    name = Path(body.url.split("?")[0]).stem or "Vídeo descargado"
-    meta = library.new_video(body.title.strip() or name, source=None, source_url=body.url)
+    path = Path(body.url.split("?")[0])
+    # Enlace a un fichero: su nombre. Página web (YouTube...): provisional hasta saber su título
+    name = path.stem if path.suffix else "Vídeo de " + (urlparse(body.url).hostname or "Internet").removeprefix("www.")
+    # Si no se da título, se usa el de la página del vídeo cuando lo descargue yt-dlp
+    meta = library.new_video(body.title.strip() or name, source=None, source_url=body.url,
+                             auto_title=not body.title.strip())
     worker.enqueue(meta["id"])
     return meta
 
@@ -117,6 +124,35 @@ def search_all(q: str):
     return out
 
 
-# Ficheros del vídeo (listas HLS, segmentos, subtítulos, miniatura) y la interfaz web.
+@app.get("/media/{vid}/hls/{path:path}")
+async def hls_file(vid: str, path: str, kbps: int = Query(0, ge=0, le=100_000)):
+    """Sirve la lista maestra, las listas de cada calidad y los segmentos.
+
+    Con ?kbps=N el segmento se envía a N kbit/s como máximo: así se simula una red lenta
+    y se ve en directo cómo el reproductor baja de calidad (streaming adaptativo).
+    """
+    if not library.valid_id(vid):
+        raise HTTPException(404)
+    base = (library.video_dir(vid) / "hls").resolve()
+    file = (base / path).resolve()
+    if not file.is_relative_to(base) or not file.is_file():
+        raise HTTPException(404)
+    media_type = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+    if not kbps or file.suffix != ".ts":
+        return FileResponse(file, media_type=media_type)
+
+    async def throttled():
+        chunk = 16 * 1024
+        delay = chunk * 8 / (kbps * 1000)  # segundos que tarda un bloque a esa velocidad
+        with open(file, "rb") as f:
+            while data := f.read(chunk):
+                yield data
+                await asyncio.sleep(delay)
+
+    return StreamingResponse(throttled(), media_type=media_type,
+                             headers={"Content-Length": str(file.stat().st_size), "Cache-Control": "no-store"})
+
+
+# Ficheros del vídeo (subtítulos, miniatura) y la interfaz web.
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

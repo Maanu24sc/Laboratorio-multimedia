@@ -33,7 +33,7 @@
           <progress id="upload-progress" max="100" value="0" hidden></progress>
         </form>
         <form id="url-form">
-          <input type="url" name="url" placeholder="https://…/video.mp4" required>
+          <input type="url" name="url" placeholder="Enlace a un .mp4 o a una página (YouTube, Vimeo…)" required>
           <input type="text" name="title" placeholder="Título (opcional)">
           <button type="submit">Descargar desde URL</button>
         </form>
@@ -63,6 +63,15 @@
           <label>Calidad
             <select id="quality"><option value="-1">Auto</option></select>
           </label>
+          <label title="Limita la velocidad a la que llegan los segmentos para ver cómo se adapta la calidad">Simular red
+            <select id="net">
+              <option value="0">Sin límite</option>
+              <option value="8000">8 Mb/s (fibra)</option>
+              <option value="3500">3,5 Mb/s (4G)</option>
+              <option value="1500">1,5 Mb/s (3G)</option>
+              <option value="1100">1,1 Mb/s (mala)</option>
+            </select>
+          </label>
           <label class="check"><input type="checkbox" id="subs-toggle" checked> Subtítulos <kbd>C</kbd></label>
           <span id="stats" class="stats"></span>
         </div>
@@ -71,6 +80,9 @@
         <details class="panel" open>
           <summary>Compresión y streaming</summary>
           <div class="table-wrap"><table id="compression"></table></div>
+          <h4>Ancho de banda y calidad en directo</h4>
+          <canvas id="abr-chart" height="160" aria-label="Gráfica del ancho de banda estimado y de la calidad elegida"></canvas>
+          <p class="legend"><i class="l-bw"></i> ancho de banda estimado <i class="l-level"></i> bitrate de la calidad que se descarga</p>
           <h4>Cambios de calidad (ABR)</h4>
           <ol id="abr-log" class="abr-log"></ol>
         </details>

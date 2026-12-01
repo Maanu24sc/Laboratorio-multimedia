@@ -189,6 +189,9 @@ let hls = null;
 let pollTimer = null, statsTimer = null, pendingSeek = null;
 let loaded = {};
 let transcript = [];
+let netLimit = 0;      // kbit/s de la red simulada (0 = sin límite)
+let samples = [];      // muestras para la gráfica: {t, bw, level} en kbit/s
+let lastLevel = null;  // última calidad reproducida, para el registro de cambios
 
 async function showPlayer(vid, t) {
   $("#view-library").hidden = true;
@@ -219,6 +222,8 @@ function stopPlayer() {
   current = null;
   loaded = {};
   transcript = [];
+  samples = [];
+  lastLevel = null;
   pendingSeek = null;
   for (const id of ["#chapters", "#transcript", "#t-results", "#chapter-bar", "#abr-log", "#compression"]) $(id).innerHTML = "";
   $("#quality").innerHTML = `<option value="-1">Auto</option>`;
@@ -273,19 +278,29 @@ function initPlayer() {
   loaded.player = true;
   const src = `/media/${current.id}/hls/master.m3u8`;
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ startLevel: -1 });
+    hls = new Hls({
+      startLevel: -1,
+      // Búfer corto, como en las plataformas reales: el reproductor sigue pidiendo segmentos
+      // mientras se ve el vídeo, así que reacciona en directo si cambia la red.
+      maxBufferLength: 12,
+      maxMaxBufferLength: 20,
+      // Con «Simular red» cada segmento se pide con ?kbps=N y el servidor lo envía despacio.
+      xhrSetup: (xhr, url) => {
+        if (netLimit && /\.ts($|\?)/.test(url)) xhr.open("GET", url + (url.includes("?") ? "&" : "?") + "kbps=" + netLimit, true);
+      },
+    });
     hls.loadSource(src);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       $("#quality").innerHTML = `<option value="-1">Auto</option>` +
         hls.levels.map((l, i) => `<option value="${i}">${levelName(l)} · ${fmtKbps(Math.round(l.bitrate / 1000))}</option>`).join("");
     });
-    hls.on(Hls.Events.LEVEL_SWITCHED, (_, d) => {
-      const l = hls.levels[d.level];
-      const li = document.createElement("li");
-      li.textContent = `${new Date().toLocaleTimeString()}  →  ${levelName(l)} (${fmtKbps(Math.round(l.bitrate / 1000))}) ${hls.autoLevelEnabled ? "auto" : "manual"}`;
-      $("#abr-log").prepend(li);
-      renderCompression();
+    hls.on(Hls.Events.LEVEL_SWITCHED, (_, d) => logLevelChange(d.level));
+    hls.on(Hls.Events.FRAG_LOADED, (_, d) => {
+      if (d.frag.type !== "main") return;
+      const l = hls.levels[d.frag.level];
+      samples.push({ t: performance.now(), bw: hls.bandwidthEstimate / 1000, level: l ? l.bitrate / 1000 : 0 });
+      if (samples.length > 400) samples.shift();
     });
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (!d.fatal) return;
@@ -307,6 +322,77 @@ function levelName(l) {
 }
 
 $("#quality").addEventListener("change", (e) => { if (hls) hls.currentLevel = parseInt(e.target.value, 10); });
+$("#net").addEventListener("change", (e) => {
+  netLimit = parseInt(e.target.value, 10);
+  $("#compression").closest("details").open = true;  // para que se vea la gráfica
+});
+
+// Registro de cambios de calidad: cuándo, hacia dónde y por qué
+function logLevelChange(i) {
+  const l = hls.levels[i];
+  if (!l || i === lastLevel) return;
+  const reason = hls.autoLevelEnabled
+    ? `ancho de banda estimado ${fmtKbps(Math.round(hls.bandwidthEstimate / 1000))}` : "elegida a mano";
+  const name = `${levelName(l)} (${fmtKbps(Math.round(l.bitrate / 1000))})`;
+  const li = document.createElement("li");
+  if (lastLevel === null) {
+    li.innerHTML = `<time>${fmt(video.currentTime)}</time> Empieza en <b>${name}</b> — ${reason}`;
+  } else {
+    const up = l.bitrate > hls.levels[lastLevel].bitrate;
+    li.innerHTML = `<time>${fmt(video.currentTime)}</time> <span class="${up ? "up" : "down"}">${up ? "▲ Sube" : "▼ Baja"} a ${name}</span> — ${reason}`;
+  }
+  $("#abr-log").prepend(li);
+  lastLevel = i;
+  renderCompression();
+}
+
+// Gráfica de los últimos 90 s: ancho de banda estimado frente al bitrate de la calidad elegida
+function drawChart() {
+  const canvas = $("#abr-chart");
+  if (!hls || !canvas.offsetWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth, h = canvas.offsetHeight;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const now = performance.now(), win = 90000;
+  // Escala hasta el doble de la calidad más alta: en local la red va a cientos de Mb/s y
+  // aplastaría la gráfica, así que lo que pasa de ahí se dibuja pegado arriba.
+  const max = Math.max(1000, ...hls.levels.map((l) => l.bitrate / 1000)) * 2;
+  const x = (t) => w - ((now - t) / win) * w;
+  const y = (v) => h - 16 - (Math.min(v, max) / max) * (h - 26);
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.lineWidth = 1;
+  for (const v of [1000, 2500, 5000, 10000, 20000].filter((v) => v < max)) {
+    ctx.strokeStyle = "#2a2f3d";
+    ctx.beginPath(); ctx.moveTo(0, y(v)); ctx.lineTo(w, y(v)); ctx.stroke();
+    ctx.fillStyle = "#9097a8";
+    ctx.fillText(fmtKbps(v), 6, y(v) - 3);
+  }
+  if (netLimit) {  // límite de la red simulada
+    ctx.strokeStyle = "#f5b84b"; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(0, y(netLimit)); ctx.lineTo(w, y(netLimit)); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = "#f5b84b";
+    ctx.fillText(`red simulada ${fmtKbps(netLimit)}`, w - 150, y(netLimit) - 4);
+  }
+  const pts = samples.filter((s) => now - s.t < win);
+  const line = (key, color, step) => {
+    if (!pts.length) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach((s, i) => {
+      if (i === 0) ctx.moveTo(x(s.t), y(s[key]));
+      else { if (step) ctx.lineTo(x(s.t), y(pts[i - 1][key])); ctx.lineTo(x(s.t), y(s[key])); }
+    });
+    ctx.lineTo(w, y(pts[pts.length - 1][key]));
+    ctx.stroke();
+  };
+  line("bw", "#4cc3e6", false);
+  line("level", "#a79bff", true);
+  ctx.fillStyle = "#9097a8";
+  ctx.fillText("últimos 90 s", w - 70, h - 4);
+}
 
 function bufferAhead() {
   const t = video.currentTime, b = video.buffered;
@@ -319,6 +405,7 @@ function updateStats() {
   const l = hls.levels[hls.currentLevel];
   const bw = hls.bandwidthEstimate ? (hls.bandwidthEstimate / 1e6).toFixed(1) + " Mb/s" : "—";
   $("#stats").textContent = `${levelName(l)} ${hls.autoLevelEnabled ? "(auto)" : "(manual)"} · ancho de banda ≈ ${bw} · búfer ${bufferAhead().toFixed(1)} s`;
+  drawChart();
 }
 
 function renderCompression() {
