@@ -73,10 +73,10 @@
         </form>
         <form id="url-form">
           <h3><svg class="ic"><use href="#i-link"/></svg> Desde una URL</h3>
-          <input type="url" name="url" placeholder="https://…/video.mp4" required>
-          <input type="text" name="title" placeholder="Título (opcional)">
+          <input type="url" name="url" placeholder="Enlace a un .mp4 o a una página (YouTube, Vimeo…)" required>
+          <input type="text" name="title" placeholder="Título (opcional: si no, el de la página)">
           <button type="submit" class="secondary"><svg class="ic"><use href="#i-download"/></svg> Descargar</button>
-          <p class="muted small">El servidor descarga el fichero y lo procesa igual que uno subido.</p>
+          <p class="muted small">El servidor descarga el vídeo (con yt-dlp si es una página) y lo procesa igual que uno subido.</p>
         </form>
       </div>
       <p id="add-msg" class="msg"></p>
@@ -120,6 +120,16 @@
           <label class="select"><svg class="ic"><use href="#i-layers"/></svg>
             <select id="quality" title="Calidad"><option value="-1">Auto</option></select>
           </label>
+          <label class="select" title="Limita la velocidad a la que llegan los segmentos para ver cómo se adapta la calidad">
+            <svg class="ic"><use href="#i-gauge"/></svg>
+            <select id="net">
+              <option value="0">Red: sin límite</option>
+              <option value="8000">Red: 8 Mb/s (fibra)</option>
+              <option value="3500">Red: 3,5 Mb/s (4G)</option>
+              <option value="1500">Red: 1,5 Mb/s (3G)</option>
+              <option value="1100">Red: 1,1 Mb/s (mala)</option>
+            </select>
+          </label>
           <label class="toggle"><input type="checkbox" id="subs-toggle" checked><span></span>
             <svg class="ic"><use href="#i-cc"/></svg> Subtítulos</label>
           <div id="stats" class="stats"></div>
@@ -132,8 +142,10 @@
           <canvas id="abr-chart" class="abr-chart" height="150"></canvas>
           <div class="legend">
             <span><i class="sw bw"></i> Ancho de banda estimado</span>
-            <span><i class="sw lv"></i> Calidad en reproducción</span>
-            <span><i class="sw buf"></i> Búfer (s)</span>
+            <span><i class="sw lv"></i> <em>Bitrate</em> de la calidad que se descarga</span>
+            <span><i class="sw buf"></i> Búfer</span>
+            <span><i class="sw net"></i> Red simulada</span>
+            <span class="win">últimos 90 s</span>
           </div>
           <ol id="abr-log" class="abr-log"></ol>
         </section>

@@ -238,8 +238,11 @@ let hls = null;
 let pollTimer = null, statsTimer = null, pendingSeek = null, rafId = null;
 let loaded = {};
 let transcript = [];
-let samples = [];     // muestras para la gráfica de streaming adaptativo
+let samples = [];     // muestras para la gráfica de streaming adaptativo (una cada 0,5 s)
 let spriteInfo = null;
+let netLimit = 0;     // kbit/s de la red simulada (0 = sin límite)
+let lastLevel = null; // última calidad reproducida, para el registro de cambios
+const CHART_SAMPLES = 180;  // 90 s
 
 async function showPlayer(vid, t) {
   $("#view-library").hidden = true;
@@ -275,6 +278,7 @@ function stopPlayer() {
   transcript = [];
   samples = [];
   spriteInfo = null;
+  lastLevel = null;
   pendingSeek = null;
   for (const id of ["#chapters", "#transcript", "#t-results", "#tl-chapters", "#tl-marks", "#abr-log", "#compression", "#v-chips", "#stats"]) $(id).innerHTML = "";
   $("#quality").innerHTML = `<option value="-1">Auto</option>`;
@@ -342,26 +346,24 @@ function initPlayer() {
   const src = `/media/${current.id}/hls/master.m3u8`;
   video.poster = `/media/${current.id}/thumb.jpg`;
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ startLevel: -1 });
+    hls = new Hls({
+      startLevel: -1,
+      // Búfer corto, como en las plataformas reales: el reproductor sigue pidiendo segmentos
+      // mientras se ve el vídeo, así que reacciona en directo si cambia la red.
+      maxBufferLength: 12,
+      maxMaxBufferLength: 20,
+      // Con «Simular red» cada segmento se pide con ?kbps=N y el servidor lo envía despacio.
+      xhrSetup: (xhr, url) => {
+        if (netLimit && /\.ts($|\?)/.test(url)) xhr.open("GET", url + (url.includes("?") ? "&" : "?") + "kbps=" + netLimit, true);
+      },
+    });
     hls.loadSource(src);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       $("#quality").innerHTML = `<option value="-1">Auto</option>` +
         hls.levels.map((l, i) => `<option value="${i}">${levelName(l)} · ${fmtKbps(Math.round(l.bitrate / 1000))}</option>`).join("");
     });
-    hls.on(Hls.Events.LEVEL_SWITCHED, (_, d) => {
-      const l = hls.levels[d.level];
-      const li = document.createElement("li");
-      li.textContent = `${new Date().toLocaleTimeString()}  →  ${levelName(l)} (${fmtKbps(Math.round(l.bitrate / 1000))}) ${hls.autoLevelEnabled ? "auto" : "manual"}`;
-      $("#abr-log").prepend(li);
-      const badge = $("#level-badge");
-      badge.innerHTML = `${icon("layers")} ${levelName(l)} <small>${hls.autoLevelEnabled ? "auto" : "manual"}</small>`;
-      badge.hidden = false;
-      badge.classList.remove("flash");
-      void badge.offsetWidth;  // reinicia la animación
-      badge.classList.add("flash");
-      renderCompression();
-    });
+    hls.on(Hls.Events.LEVEL_SWITCHED, (_, d) => logLevelChange(d.level));
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (!d.fatal) return;
       if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
@@ -382,6 +384,32 @@ function levelName(l) {
 }
 
 $("#quality").addEventListener("change", (e) => { if (hls) hls.currentLevel = parseInt(e.target.value, 10); });
+$("#net").addEventListener("change", (e) => { netLimit = parseInt(e.target.value, 10); drawChart(); });
+
+// Registro de cambios de calidad (cuándo, hacia dónde y por qué) e indicador sobre el vídeo
+function logLevelChange(i) {
+  const l = hls.levels[i];
+  if (!l || i === lastLevel) return;
+  const reason = hls.autoLevelEnabled
+    ? `ancho de banda estimado ${fmtKbps(Math.round(hls.bandwidthEstimate / 1000))}` : "elegida a mano";
+  const name = `${levelName(l)} (${fmtKbps(Math.round(l.bitrate / 1000))})`;
+  const li = document.createElement("li");
+  if (lastLevel === null) {
+    li.innerHTML = `<time>${fmt(video.currentTime)}</time> Empieza en <b>${name}</b> — ${reason}`;
+  } else {
+    const up = l.bitrate > hls.levels[lastLevel].bitrate;
+    li.innerHTML = `<time>${fmt(video.currentTime)}</time> <span class="${up ? "up" : "down"}">${up ? "▲ Sube" : "▼ Baja"} a ${name}</span> — ${reason}`;
+  }
+  $("#abr-log").prepend(li);
+  lastLevel = i;
+  const badge = $("#level-badge");
+  badge.innerHTML = `${icon("layers")} ${levelName(l)} <small>${hls.autoLevelEnabled ? "auto" : "manual"}</small>`;
+  badge.hidden = false;
+  badge.classList.remove("flash");
+  void badge.offsetWidth;  // reinicia la animación
+  badge.classList.add("flash");
+  renderCompression();
+}
 
 function bufferAhead() {
   const t = video.currentTime, b = video.buffered;
@@ -399,11 +427,11 @@ function sampleStats() {
     `<span class="stat">${icon("gauge")} ${bw ? bw.toFixed(1) + " Mb/s" : "—"}</span>` +
     `<span class="stat">${icon("clock")} búfer ${buf.toFixed(1)} s</span>`;
   samples.push({ bw, lv: l ? l.bitrate / 1e6 : null, buf });
-  if (samples.length > 120) samples.shift();
+  if (samples.length > CHART_SAMPLES) samples.shift();
   drawChart();
 }
 
-// Gráfica: ancho de banda estimado, calidad elegida y búfer de los últimos 60 s
+// Gráfica: ancho de banda estimado, calidad elegida, búfer y red simulada de los últimos 90 s
 function drawChart() {
   const c = $("#abr-chart");
   if (!hls || !hls.levels.length || !c.clientWidth) return;
@@ -417,9 +445,9 @@ function drawChart() {
   const padL = 64, padR = 8, padT = 8, padB = 8;
   const levels = hls.levels.map((l) => l.bitrate / 1e6);
   const yMax = Math.max(...levels) * 1.6;
-  const x = (i) => padL + (i / 119) * (w - padL - padR);
+  const x = (i) => padL + (i / (CHART_SAMPLES - 1)) * (w - padL - padR);
   const y = (v) => padT + (1 - Math.min(v, yMax) / yMax) * (h - padT - padB);
-  const off = 120 - samples.length;
+  const off = CHART_SAMPLES - samples.length;
 
   // Líneas de referencia: una por calidad
   ctx.font = "11px system-ui, sans-serif";
@@ -457,13 +485,24 @@ function drawChart() {
     ctx.stroke();
     ctx._lastY = undefined;
   };
-  line("bw", col("--accent-2"), 2, false);
-  line("lv", col("--ok"), 3, true);
+  line("bw", col("--bw"), 2, false);
+  line("lv", col("--accent-2"), 3, true);
   ctx.lineWidth = 1;
+  if (netLimit) {  // límite de la red simulada
+    const yy = y(netLimit / 1000);
+    ctx.strokeStyle = col("--warn");
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = col("--warn");
+    ctx.textAlign = "right";
+    ctx.fillText(`red simulada ${fmtKbps(netLimit)}`, w - padR, yy - 8);
+    ctx.textAlign = "left";
+  }
   // Si el ancho de banda se sale de la escala (por ejemplo, en local), se indica con su valor.
   const last = samples[samples.length - 1];
   if (last && last.bw > yMax) {
-    ctx.fillStyle = col("--accent-2");
+    ctx.fillStyle = col("--bw");
     ctx.textAlign = "right";
     ctx.fillText(`${last.bw.toFixed(0)} Mb/s ↑`, w - padR, padT + 12);
     ctx.textAlign = "left";
