@@ -23,8 +23,9 @@ def enqueue(vid: str) -> None:
 def start() -> None:
     threading.Thread(target=_loop, name="worker", daemon=True).start()
     # Si la aplicación se cerró a medias, retoma los vídeos pendientes.
+    # También completa los vídeos procesados con una versión anterior que no tienen miniaturas.
     for meta in reversed(library.list_all()):
-        if meta["status"] in ("queued", "processing"):
+        if meta["status"] in ("queued", "processing") or (meta["status"] == "ready" and "sprite" not in meta):
             enqueue(meta["id"])
 
 
@@ -76,6 +77,12 @@ def process(vid: str) -> None:
         renditions = transcode.to_hls(src, d / "hls", info, _progress(vid))
         meta = library.update(vid, renditions=renditions, steps={"video": "done"},
                               timings={**meta.get("timings", {}), "video": round(time.monotonic() - t0, 1)})
+
+    # 2b. Material visual para la línea de tiempo: forma de onda y miniaturas
+    if "sprite" not in meta:
+        has_wave = meta["info"]["has_audio"] and transcode.waveform(src, d / "waveform.png")
+        meta = library.update(vid, waveform=bool(has_wave),
+                              sprite=transcode.sprite(src, d / "sprite.jpg", meta["duration"]))
 
     # 3. Transcripción con Whisper → subtítulos
     if meta["steps"]["subtitles"] != "done":
