@@ -1,0 +1,10 @@
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+\app{} cumple los objetivos planteados: a partir de un fichero de vídeo cualquiera genera, sin intervención del usuario, una emisión HLS en varias calidades, subtítulos, capítulos y un índice de búsqueda, y lo presenta todo en un reproductor interactivo. La aplicación cubre los cinco aspectos que pide el enunciado y se instala con un único requisito previo, Python.
+
+El proyecto nos ha permitido aplicar de forma práctica conceptos de la asignatura que hasta ahora conocíamos en teoría: la relación entre resolución, \textit{bitrate} y tamaño; la estructura en GOP del vídeo comprimido y su efecto en el troceado en segmentos; y cómo el \textit{streaming} adaptativo intercambia calidad por continuidad según la red. También hemos visto que la IA aporta valor real a un reproductor: la transcripción convierte un vídeo, que solo puede recorrerse en el tiempo, en un contenido que se puede buscar y navegar como un texto.
+
+Entre las decisiones de diseño destacan forzar fotogramas clave a intervalos fijos, que deja los segmentos de todas las calidades alineados y permite cambiar de una a otra en cualquier corte, y pedir a Whisper los tiempos por palabra, que mejoran a la vez los subtítulos y la búsqueda. Diseñar los capítulos con un método local de respaldo hace que la aplicación siga siendo completa sin clave de API.
+
+Las principales limitaciones son el tiempo de procesado en equipos modestos, ya que codificación y transcripción se ejecutan en la CPU, y que la escalera de calidades es fija. Como trabajo futuro se podría: usar la GPU cuando exista; añadir códecs más eficientes (H.265 o AV1 para el vídeo, Opus para el audio) y comparar sus resultados; traducir los subtítulos a otros idiomas, que Whisper permite; y emitir en directo con la misma tubería de procesado.

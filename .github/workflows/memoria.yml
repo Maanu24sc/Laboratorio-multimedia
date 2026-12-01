@@ -1,0 +1,32 @@
+# Compila la memoria en cada push y en cada pull request, y deja el PDF
+# descargable en la pestaña "Actions" del repositorio (artefacto "memoria-pdf").
+name: Compilar memoria
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  memoria:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar con LaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: memoria
+
+      - name: Contar marcas \pendiente
+        run: |
+          n=$(grep -o '\\pendiente{' memoria/secciones/*.tex | wc -l)
+          echo "Quedan $n marcas \\pendiente por resolver" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: memoria-pdf
+          path: memoria/main.pdf

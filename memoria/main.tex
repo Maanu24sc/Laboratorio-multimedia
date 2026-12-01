@@ -1,0 +1,77 @@
+% =====================================================================
+%  Memoria del proyecto de prácticas de Multimedia (curso 2026-27)
+%  Grupo de prácticas 10 - StreamIA
+%  Autores: Arturo Domenech Castellanos y Manuel Sánchez Cabrerizo
+%
+%  Máximo 12 páginas. El texto de cada apartado está en secciones/*.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% --- Idioma y codificación -------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{csquotes}
+
+% --- Página y tipografía ---------------------------------------------
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Multimedia --- Proyecto de prácticas}
+\fancyhead[R]{\small StreamIA}
+\fancyfoot[C]{\thepage}
+
+% --- Figuras, tablas, listas y código --------------------------------
+\usepackage{graphicx}
+\graphicspath{{img/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,babel}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,breaklines=true,frame=single,
+  framerule=0.3pt,rulecolor=\color{gray!60},backgroundcolor=\color{gray!6},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+% --- Bibliografía (BibTeX + natbib, estilo numérico) ------------------
+\usepackage[numbers,sort&compress]{natbib}
+\renewcommand{\bibsection}{\section{\refname}}
+\addto\captionsspanish{\renewcommand{\refname}{Bibliografía}}
+
+% --- Enlaces (siempre lo último) -------------------------------------
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+% --- Marcas de trabajo pendiente: antes de entregar NO puede quedar ninguna
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE:} #1\textbf{]}}}
+\newcommand{\app}{\textsf{StreamIA}}
+
+% =====================================================================
+\begin{document}
+
+\input{portada}
+
+{\small\tableofcontents}
+\vspace{1em}
+
+\input{secciones/01-descripcion}
+\input{secciones/02-requisitos}
+\input{secciones/03-diseno}
+\input{secciones/04-conclusiones}
+
+\bibliographystyle{unsrtnat-es}
+\bibliography{referencias}
+
+\input{secciones/06-instalacion}
+\input{secciones/07-manual-usuario}
+
+\end{document}

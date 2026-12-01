@@ -16,7 +16,8 @@ integrantes.txt
 # Enunciado del profesor
 Enunciado*.pdf
 
-# Auxiliares de LaTeX (memoria)
+# Auxiliares de LaTeX (memoria). El PDF lo genera GitHub Actions.
+memoria/main.pdf
 *.aux
 *.log
 *.out

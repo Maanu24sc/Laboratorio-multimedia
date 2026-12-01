@@ -1,0 +1,47 @@
+\section{Requisitos de la aplicación}
+\label{sec:requisitos}
+
+\subsection{Requisitos funcionales}
+
+\begin{description}[leftmargin=1.6cm, style=nextline, itemsep=2pt]
+  \item[RF1] Añadir vídeos subiendo un fichero (con selector o arrastrando) o descargándolo desde una URL.
+  \item[RF2] Comprimir cada vídeo en varias calidades y empaquetarlo en HLS sin ampliar nunca la resolución original.
+  \item[RF3] Reproducir el vídeo con cambio automático de calidad según el ancho de banda, y permitir fijarla a mano.
+  \item[RF4] Generar automáticamente la transcripción y los subtítulos, y poder activarlos o desactivarlos.
+  \item[RF5] Dividir el vídeo en capítulos con título y navegar por ellos desde una lista o una barra bajo el vídeo.
+  \item[RF6] Buscar una palabra o frase en lo que se dice, dentro de un vídeo o en toda la biblioteca, y saltar al instante en que se pronuncia.
+  \item[RF7] Mostrar el progreso del procesado de cada vídeo y actualizar la biblioteca sin recargar la página.
+  \item[RF8] Mostrar los datos de compresión de cada calidad y los cambios de calidad durante la reproducción.
+\end{description}
+
+\subsection{Requisitos no funcionales}
+
+\begin{description}[leftmargin=1.6cm, style=nextline, itemsep=2pt]
+  \item[RNF1] \textbf{Instalación mínima.} Solo debe hacer falta Python; el resto (incluido ffmpeg) se instala automáticamente, y se arranca con un único fichero.
+  \item[RNF2] \textbf{Funcionamiento sin servicios de pago.} Todas las funciones deben funcionar en local y sin conexión, salvo la mejora opcional de capítulos con Claude.
+  \item[RNF3] \textbf{Compatibilidad.} El vídeo debe reproducirse en los navegadores actuales (Chrome, Edge, Firefox y Safari) sin complementos.
+  \item[RNF4] \textbf{Interfaz no bloqueante.} El procesado se hace en segundo plano y el vídeo se puede ver en cuanto está comprimido, aunque los subtítulos no hayan terminado.
+  \item[RNF5] \textbf{Privacidad.} Los vídeos no salen del equipo; a la API externa solo se envía el texto de la transcripción, y únicamente si el usuario configura una clave.
+\end{description}
+
+\subsection{Cobertura de los aspectos del enunciado}
+
+La tabla~\ref{tab:enunciado} relaciona cada aspecto que debe contemplar la aplicación según el enunciado con la parte de \app{} que lo resuelve.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Cómo lo cubre \app} \\
+\midrule
+Descarga y actualización & Descarga de vídeos por URL (RF1). El reproductor descarga el vídeo por segmentos y actualiza la lista de reproducción y la calidad continuamente (RF3). La biblioteca se actualiza sola mientras se procesa (RF7). \\
+Comunicación & Arquitectura cliente-servidor sobre HTTP: API REST propia para gestionar la biblioteca y entrega del contenido por HLS. Integración con la API de Anthropic. \\
+Visualización y reproducción & Reproductor con \textit{streaming} adaptativo, subtítulos WebVTT, barra de capítulos y transcripción sincronizada (RF3--RF5). \\
+Interacción & Subida por arrastre, búsqueda con salto al instante, capítulos clicables, selector de calidad y atajos de teclado (RF1, RF5, RF6). \\
+Compresión & Codificación H.264 + AAC en tres calidades con control de \textit{bitrate}, y tabla comparativa frente al original (RF2, RF8). \\
+\bottomrule
+\end{tabularx}
+\caption{Aspectos exigidos por el enunciado y su implementación.}
+\label{tab:enunciado}
+\end{table}

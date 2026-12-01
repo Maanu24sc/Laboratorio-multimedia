@@ -53,10 +53,11 @@ Es **distinto del trabajo teórico** (el ensayo sobre Opus, en otro repositorio)
 ## 5. Reparto y estado
 
 - [x] Repositorio y estructura.
-- [x] Aplicación base: subida/descarga, compresión HLS, reproductor, subtítulos, capítulos, búsqueda (Manuel).
+- [x] Aplicación base: subida/descarga, compresión HLS, reproductor, subtítulos, capítulos, búsqueda (Manuel). Probada de extremo a extremo con un vídeo de prueba.
 - [ ] Probar con el vídeo de la demo y pulir la interfaz.
 - [ ] Probar la instalación desde cero en el PC de Arturo (`run.bat`).
-- [ ] Memoria (máx. 12 páginas) — reparto por decidir.
+- [x] Borrador completo de la memoria en `memoria/` (LaTeX; se compila con GitHub Actions o con MiKTeX: `pdflatex`, `bibtex`, `pdflatex` ×2).
+- [ ] Memoria: tabla de resultados con el vídeo de la demo y capturas de pantalla (`memoria/img/captura-biblioteca.png`, `captura-reproductor.png`). Revisar entre los dos y que no pase de 12 páginas.
 - [ ] ZIP de entrega (4 dic).
 - [ ] Diapositivas y ensayo de la demo (9–16 dic).
 
