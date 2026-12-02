@@ -501,9 +501,9 @@ function drawChart() {
     ctx.fillText(fmtKbps(v), 8, y(v) - 4);
   }
   if (netLimit) {  // límite de la red simulada
-    ctx.strokeStyle = "#ffbd4a"; ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "rgba(255, 255, 255, .75)"; ctx.setLineDash([6, 5]);
     ctx.beginPath(); ctx.moveTo(0, y(netLimit)); ctx.lineTo(w, y(netLimit)); ctx.stroke();
-    ctx.setLineDash([]); ctx.fillStyle = "#ffbd4a";
+    ctx.setLineDash([]); ctx.fillStyle = "rgba(255, 255, 255, .85)";
     ctx.fillText(`red simulada ${fmtKbps(netLimit)}`, w - 190, y(netLimit) - 5);
   }
   const pts = samples.filter((s) => now - s.t < win);
@@ -531,7 +531,7 @@ function drawChart() {
     ctx.beginPath(); ctx.arc(w - 4, y(pts[pts.length - 1][key]), 3.5, 0, Math.PI * 2); ctx.fill();
   };
   line("bw", "#22d3ee", "rgba(34, 211, 238, .28)", false);
-  line("level", "#b3a4ff", "rgba(124, 92, 255, .22)", true);
+  line("level", "#ff8a2a", "rgba(255, 122, 26, .22)", true);
   ctx.fillStyle = "#6f7590";
   ctx.fillText("últimos 90 s", w - 96, h - 4);
 }
