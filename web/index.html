@@ -83,6 +83,7 @@
             <div id="processing" class="processing" hidden></div>
             <div id="q-badge" class="q-badge" hidden></div>
           </div>
+          <canvas id="spectrum" height="56" aria-label="Espectro del audio en directo"></canvas>
         </div>
         <div id="chapter-bar" class="chapter-bar" title="Capítulos"></div>
         <div class="toolbar">
@@ -99,6 +100,7 @@
             </select>
           </label>
           <label class="check"><input type="checkbox" id="subs-toggle" checked> Subtítulos <kbd>C</kbd></label>
+          <button type="button" id="cinema" class="soft" title="Oscurece todo menos el vídeo">Modo cine <kbd>T</kbd></button>
           <div id="stats" class="stats chips" aria-live="off"></div>
         </div>
         <p id="summary" class="summary" hidden></p>
@@ -113,7 +115,7 @@
           <ol id="abr-log" class="abr-log"></ol>
         </details>
         <p class="muted keys">Atajos: <kbd>Espacio</kbd> reproducir · <kbd>J</kbd>/<kbd>L</kbd> ±10 s ·
-          <kbd>N</kbd>/<kbd>P</kbd> capítulo siguiente/anterior · <kbd>C</kbd> subtítulos · <kbd>/</kbd> buscar</p>
+          <kbd>N</kbd>/<kbd>P</kbd> capítulo siguiente/anterior · <kbd>C</kbd> subtítulos · <kbd>T</kbd> modo cine · <kbd>/</kbd> buscar</p>
       </div>
 
       <aside class="col-side panel">
@@ -129,6 +131,8 @@
       </aside>
     </div>
   </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="vendor/hls.min.js"></script>
   <script src="app.js"></script>

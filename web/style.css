@@ -397,7 +397,7 @@ caption { font-size: 12.5px; }
 .chips { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
 #v-meta { margin: 0 0 1.2rem; }
 .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: 12.5px; padding: .28rem .75rem; border-radius: 99px;
-  background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+  background: rgba(12, 13, 22, .55); backdrop-filter: blur(8px); border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip b { color: var(--text); font-weight: 600; }
 .chip i { font-style: normal; }
 .chip.low { color: var(--err); border-color: rgba(255, 107, 125, .55); background: rgba(255, 107, 125, .1); animation: pulse 1s infinite; }
@@ -453,3 +453,36 @@ caption { font-size: 12.5px; }
   .result-video { grid-template-columns: 1fr; }
   .search-key { display: none; }
 }
+
+/* ---- Vista previa en las tarjetas ---- */
+.card .thumb video.preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
+.card .thumb.previewing video.preview { opacity: 1; }
+.card .thumb.previewing::after { opacity: 0 !important; }
+.card .thumb .pbar { position: absolute; z-index: 2; left: 0; bottom: 0; height: 3px; width: var(--pp, 0%); background: var(--grad); box-shadow: 0 0 10px var(--cyan); opacity: 0; transition: opacity .3s; }
+.card .thumb.previewing .pbar { opacity: 1; }
+
+/* ---- Espectro de audio ---- */
+#spectrum { position: relative; z-index: 1; display: block; width: 100%; height: 56px; margin-top: .9rem; }
+.stage { --beat: 0; }
+#ambient.on { opacity: calc(.5 + var(--beat) * .5); transform: scale(calc(1 + var(--beat) * .06)); transition: opacity .15s, transform .15s; }
+
+/* ---- Modo cine ---- */
+button.soft { background: rgba(255,255,255,.05); border: 1px solid var(--line-2); color: var(--text); font-weight: 500; font-size: 13px; padding: .4rem .75rem; box-shadow: none; display: inline-flex; gap: .45rem; align-items: center; }
+button.soft:hover { background: rgba(124, 92, 255, .15); border-color: rgba(124, 92, 255, .6); filter: none; box-shadow: none; }
+button.soft.on { background: linear-gradient(135deg, var(--violet), #4d8bff); border-color: transparent; }
+body::after { content: ""; position: fixed; inset: 0; z-index: 30; background: rgba(2, 3, 6, .9); opacity: 0; pointer-events: none; transition: opacity .6s; }
+body.cinema::after { opacity: 1; pointer-events: auto; }
+body.cinema .stage { z-index: 31; }
+body.cinema #ambient.on { opacity: calc(.8 + var(--beat) * .2); }
+body.cinema .toolbar, body.cinema .chapter-bar { z-index: 31; }
+
+/* ---- Avisos flotantes ---- */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: .6rem; max-width: min(380px, calc(100vw - 32px)); }
+.toast { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border-radius: 14px; font-size: 14px;
+  background: rgba(17, 19, 30, .85); backdrop-filter: blur(16px); border: 1px solid var(--line-2); box-shadow: 0 20px 50px -10px rgba(0,0,0,.8);
+  animation: toast-in .5s cubic-bezier(.2, 1.2, .3, 1); transition: opacity .4s, transform .4s; }
+.toast.out { opacity: 0; transform: translateX(30px); }
+.toast i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: 13px; color: #06070c; background: var(--ok); box-shadow: 0 0 16px rgba(52, 227, 155, .6); }
+.toast.err i { background: var(--err); box-shadow: 0 0 16px rgba(255, 107, 125, .6); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px) scale(.9); } }
+@media (max-width: 560px) { .toasts { right: 16px; left: 16px; bottom: 16px; } }

@@ -49,6 +49,8 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function enter(el) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
 
 function route() {
+  stopPreview();
+  document.body.classList.remove("cinema");
   const m = (location.hash || "").match(/^#\/video\/([a-f0-9]{10})(?:\?t=([\d.]+))?/);
   if (m) showPlayer(m[1], m[2] ? parseFloat(m[2]) : null);
   else { stopPlayer(); showLibrary(); }
@@ -68,10 +70,17 @@ function showLibrary() {
   refreshLibrary();
 }
 
+const lastStatus = new Map();
 async function refreshLibrary() {
   clearTimeout(libTimer);
   if ($("#view-library").hidden) return;
   const videos = await api("/api/videos").catch(() => []);
+  for (const v of videos) {
+    const before = lastStatus.get(v.id);
+    if (before && before !== v.status && v.status === "ready") toast(`«${v.title}» ya está listo para ver`);
+    if (before && before !== v.status && v.status === "error") toast(`«${v.title}»: ${v.error || "error al procesar"}`, "err");
+    lastStatus.set(v.id, v.status);
+  }
   renderGrid(videos);
   if (videos.some((v) => v.status === "queued" || v.status === "processing")) libTimer = setTimeout(refreshLibrary, 1500);
 }
@@ -127,6 +136,7 @@ function cardMeta(v) {
 
 const seenCards = new Set();
 function renderGrid(videos) {
+  stopPreview();
   renderStats(videos);
   $("#empty").hidden = videos.length > 0;
   let n = 0;
@@ -142,13 +152,50 @@ function renderGrid(videos) {
     else status = `<span class="status processing">${STEP_LABEL[v.step] || "Procesando"} ${Math.round(v.progress)}%</span>`;
     const bar = v.status === "processing" ? `<div class="bar"><i style="width:${v.progress}%"></i></div>` : "";
     return `<article class="card${isNew ? " in" : ""}" style="--i:${isNew ? n++ : 0}">
-      <a class="thumb${hasThumb ? "" : " empty"}" href="#/video/${v.id}"><span class="img" style="${thumb}"></span>${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
+      <a class="thumb${hasThumb ? "" : " empty"}" href="#/video/${v.id}" data-id="${v.id}" data-dur="${v.duration || 0}"${v.status === "ready" ? " data-preview" : ""}><span class="img" style="${thumb}"></span><span class="pbar"></span>${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
       <div class="body">
         <a class="title" href="#/video/${v.id}">${esc(v.title)}</a>${bar}${cardMeta(v)}
         <div class="row">${status}<button class="ghost" data-del="${v.id}">Borrar</button></div>
       </div></article>`;
   }).join("");
 }
+
+// Vista previa al pasar el ratón, como en las plataformas de vídeo: la versión 360p, sin sonido,
+// desde el 30 % del vídeo. Se crea un reproductor hls.js pequeño y se destruye al salir.
+let preview = null, previewTimer = null;
+function startPreview(thumb) {
+  if (!window.Hls || !Hls.isSupported() || reduceMotion) return;
+  stopPreview();
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.loop = true; v.className = "preview";
+  const h = new Hls({ startLevel: 0, maxBufferLength: 8, startPosition: (+thumb.dataset.dur || 0) * 0.3 });
+  h.loadSource(`/media/${thumb.dataset.id}/hls/master.m3u8`);
+  h.attachMedia(v);
+  h.on(Hls.Events.MANIFEST_PARSED, () => { h.currentLevel = 0; v.play().catch(() => {}); });
+  v.addEventListener("playing", () => thumb.classList.add("previewing"), { once: true });
+  v.addEventListener("timeupdate", () => thumb.style.setProperty("--pp", `${(v.currentTime / (v.duration || 1)) * 100}%`));
+  thumb.appendChild(v);
+  preview = { thumb, hls: h, video: v };
+}
+function stopPreview() {
+  clearTimeout(previewTimer);
+  if (!preview) return;
+  preview.hls.destroy();
+  preview.video.remove();
+  preview.thumb.classList.remove("previewing");
+  preview = null;
+}
+$("#grid").addEventListener("pointerover", (e) => {
+  const thumb = e.target.closest(".card")?.querySelector(".thumb[data-preview]");
+  if (!thumb || preview?.thumb === thumb) return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => startPreview(thumb), 450);
+});
+$("#grid").addEventListener("pointerleave", stopPreview);
+$("#grid").addEventListener("pointerout", (e) => {
+  const card = e.target.closest(".card");
+  if (card && !card.contains(e.relatedTarget)) stopPreview();
+});
 
 // Inclinación 3D y foco de luz que sigue al ratón
 $("#grid").addEventListener("pointermove", (e) => {
@@ -177,6 +224,16 @@ function addMsg(text, isError = false) {
   const el = $("#add-msg");
   el.textContent = text;
   el.classList.toggle("err", isError);
+  if (!text.startsWith("Subiendo")) toast(text, isError ? "err" : "ok");
+}
+
+// Avisos flotantes en la esquina, que desaparecen solos
+function toast(text, kind = "ok") {
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.innerHTML = `<i>${kind === "err" ? "!" : "✓"}</i><span>${esc(text)}</span>`;
+  $("#toasts").appendChild(el);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 400); }, 4200);
 }
 
 // Subida de fichero (con barra de progreso) y arrastrar y soltar
@@ -294,6 +351,8 @@ function stopPlayer() {
   clearTimeout(pollTimer);
   clearInterval(statsTimer);
   stopAmbient();
+  cancelAnimationFrame(specRaf);
+  specLevels.fill(0);
   if (hls) { hls.destroy(); hls = null; }
   video.pause();
   video.removeAttribute("src");
@@ -431,6 +490,81 @@ function stopAmbient() {
   ambient.classList.remove("on");
   ambientCtx.clearRect(0, 0, ambient.width, ambient.height);
 }
+
+// Espectro del audio en directo (Web Audio API): el sonido del <video> pasa por un AnalyserNode
+// que da la energía de cada banda de frecuencia (FFT de 256 muestras) en cada fotograma.
+let audioCtx = null, analyser = null, specData = null, specRaf = 0;
+async function ensureAudio() {
+  if (analyser) { if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {}); return; }
+  if (!window.AudioContext) return;
+  try {
+    audioCtx = audioCtx || new AudioContext();
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+    if (audioCtx.state !== "running") return;  // sin permiso del navegador: el vídeo suena como siempre
+    const src = audioCtx.createMediaElementSource(video);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.78;
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    specData = new Uint8Array(analyser.frequencyBinCount);
+  } catch { /* el navegador no lo permite: se queda sin espectro */ }
+}
+const specLevels = new Float32Array(48);
+function drawSpectrum() {
+  const canvas = $("#spectrum");
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth, h = canvas.offsetHeight;
+  if (!w) return false;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (analyser && !video.paused) analyser.getByteFrequencyData(specData);
+  const n = specLevels.length, gap = 3, bw = (w - gap * (n - 1)) / n;
+  let alive = false, bass = 0;
+  for (let i = 0; i < n; i++) {
+    // Bandas hasta unos 10 kHz, más estrechas en graves y medios (donde está la voz), como oye el oído
+    const a = Math.floor(Math.pow(i / n, 1.5) * 56) + 1, b = Math.max(a + 1, Math.floor(Math.pow((i + 1) / n, 1.5) * 56) + 1);
+    let v = 0;
+    if (analyser && !video.paused) { for (let k = a; k < b; k++) v = Math.max(v, specData[k]); v /= 255; }
+    specLevels[i] = Math.max(v, specLevels[i] * 0.9);
+    if (specLevels[i] > 0.01) alive = true;
+    if (i < 6) bass += specLevels[i] / 6;
+  }
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, "#7c5cff"); g.addColorStop(0.5, "#22d3ee"); g.addColorStop(1, "#ff4fd8");
+  ctx.fillStyle = g;
+  ctx.shadowColor = "rgba(34, 211, 238, .7)"; ctx.shadowBlur = 10;
+  const mid = h / 2;
+  for (let i = 0; i < n; i++) {
+    const bh = Math.max(2, specLevels[i] * (h - 6));
+    const x = i * (bw + gap);
+    ctx.globalAlpha = 0.95;
+    roundRect(ctx, x, mid - bh / 2, bw, bh, Math.min(3, bw / 2));
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  $(".stage").style.setProperty("--beat", bass.toFixed(3));
+  return alive;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.fill();
+}
+function runSpectrum() {
+  cancelAnimationFrame(specRaf);
+  const loop = () => { if ((drawSpectrum() || !video.paused) && current) specRaf = requestAnimationFrame(loop); };
+  loop();
+}
+video.addEventListener("play", () => { ensureAudio().then(runSpectrum); });
+video.addEventListener("pause", runSpectrum);  // deja caer las barras poco a poco
+
+function toggleCinema(on = !document.body.classList.contains("cinema")) {
+  document.body.classList.toggle("cinema", on);
+  $("#cinema").classList.toggle("on", on);
+}
+$("#cinema").addEventListener("click", () => toggleCinema());
 
 function levelName(l) {
   if (!l) return "—";
@@ -723,6 +857,8 @@ document.addEventListener("keydown", (e) => {
     case "l": seek(video.currentTime + 10); break;
     case "n": if (ci + 1 < chs.length) seek(chs[ci + 1].start, true); break;
     case "p": if (ci > 0) seek(chs[video.currentTime - chs[ci].start > 3 ? ci : ci - 1].start, true); break;
+    case "t": toggleCinema(); break;
+    case "escape": toggleCinema(false); break;
     case "c": $("#subs-toggle").checked = !$("#subs-toggle").checked; applySubtitles(); break;
     case "/": e.preventDefault(); $("#t-search").focus(); break;
   }
