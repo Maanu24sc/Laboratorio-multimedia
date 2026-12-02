@@ -41,31 +41,51 @@
     </ol>
 
     <section class="panel add">
-      <h2>Añadir vídeo</h2>
+      <header class="panel-head">
+        <div>
+          <h2>Añadir vídeo</h2>
+          <p class="muted">MP4, MKV, MOV, AVI, WebM… o un enlace de YouTube, Vimeo o a un fichero.</p>
+        </div>
+      </header>
       <div class="add-forms">
-        <form id="upload-form">
+        <form id="upload-form" class="add-col">
           <label class="drop" id="drop">
             <input type="file" name="file" accept="video/*,.mkv" required>
             <span class="drop-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
             <span id="drop-text">Arrastra un vídeo aquí o <u>elige un fichero</u></span>
+            <small class="muted">Se procesa en segundo plano: puedes seguir usando la aplicación</small>
           </label>
-          <input type="text" name="title" placeholder="Título (opcional)">
-          <button type="submit">Subir</button>
+          <div class="field-row">
+            <input type="text" name="title" placeholder="Título (opcional)" aria-label="Título del vídeo">
+            <button type="submit">Subir vídeo</button>
+          </div>
           <progress id="upload-progress" max="100" value="0" hidden></progress>
         </form>
-        <form id="url-form">
-          <input type="url" name="url" placeholder="Enlace a un .mp4 o a una página (YouTube, Vimeo…)" required>
-          <input type="text" name="title" placeholder="Título (opcional)">
-          <button type="submit">Descargar desde URL</button>
+        <div class="or" aria-hidden="true"><span>o</span></div>
+        <form id="url-form" class="add-col link-col">
+          <div class="link-head">
+            <span class="link-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></span>
+            <div><b>Desde un enlace</b><small class="muted">La página se descarga con yt-dlp y se usa su título</small></div>
+          </div>
+          <label class="field"><span>Enlace</span>
+            <input type="url" name="url" placeholder="https://www.youtube.com/watch?v=…" required></label>
+          <label class="field"><span>Título</span>
+            <input type="text" name="title" placeholder="Opcional"></label>
+          <div class="actions"><button type="submit" class="secondary">Descargar</button></div>
         </form>
       </div>
       <p id="add-msg" class="msg"></p>
     </section>
 
     <section class="panel">
-      <h2>Biblioteca</h2>
+      <header class="panel-head">
+        <h2>Biblioteca <span id="lib-count" class="count"></span></h2>
+      </header>
       <div id="grid" class="grid"></div>
-      <p id="empty" class="muted" hidden>Todavía no hay vídeos. Sube uno para empezar.</p>
+      <div id="empty" class="empty" hidden>
+        <b>Todavía no hay vídeos</b>
+        <span class="muted">Sube uno o pega un enlace para empezar.</span>
+      </div>
     </section>
   </main>
 
@@ -87,22 +107,24 @@
         </div>
         <div id="chapter-bar" class="chapter-bar" title="Capítulos"></div>
         <div class="toolbar">
-          <label>Calidad
-            <select id="quality"><option value="-1">Auto</option></select>
-          </label>
-          <label title="Limita la velocidad a la que llegan los segmentos para ver cómo se adapta la calidad">Simular red
-            <select id="net">
-              <option value="0">Sin límite</option>
-              <option value="8000">8 Mb/s (fibra)</option>
-              <option value="3500">3,5 Mb/s (4G)</option>
-              <option value="1500">1,5 Mb/s (3G)</option>
-              <option value="1100">1,1 Mb/s (mala)</option>
-            </select>
-          </label>
-          <label class="check"><input type="checkbox" id="subs-toggle" checked> Subtítulos <kbd>C</kbd></label>
-          <button type="button" id="cinema" class="soft" title="Oscurece todo menos el vídeo">Modo cine <kbd>T</kbd></button>
-          <div id="stats" class="stats chips" aria-live="off"></div>
+          <div class="tb-group">
+            <label class="field inline"><span>Calidad</span>
+              <select id="quality"><option value="-1">Auto</option></select></label>
+            <label class="field inline" title="Limita la velocidad a la que llegan los segmentos para ver cómo se adapta la calidad"><span>Simular red</span>
+              <select id="net">
+                <option value="0">Sin límite</option>
+                <option value="8000">8 Mb/s (fibra)</option>
+                <option value="3500">3,5 Mb/s (4G)</option>
+                <option value="1500">1,5 Mb/s (3G)</option>
+                <option value="1100">1,1 Mb/s (mala)</option>
+              </select></label>
+          </div>
+          <div class="tb-group">
+            <label class="switch"><input type="checkbox" id="subs-toggle" checked> Subtítulos <kbd>C</kbd></label>
+            <button type="button" id="cinema" class="soft" title="Oscurece todo menos el vídeo">Modo cine <kbd>T</kbd></button>
+          </div>
         </div>
+        <div id="stats" class="metrics" aria-live="off"></div>
         <p id="summary" class="summary" hidden></p>
 
         <details class="panel" open>
@@ -131,6 +153,11 @@
       </aside>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <span><b>StreamIA</b> · Práctica de Multimedia · UCLM</span>
+    <span class="muted">FastAPI · ffmpeg · HLS · hls.js · faster-whisper · Web Audio API</span>
+  </footer>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
 

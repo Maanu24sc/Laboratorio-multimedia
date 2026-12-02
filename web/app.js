@@ -139,6 +139,7 @@ function renderGrid(videos) {
   stopPreview();
   renderStats(videos);
   $("#empty").hidden = videos.length > 0;
+  $("#lib-count").textContent = videos.length || "";
   let n = 0;
   $("#grid").innerHTML = videos.map((v) => {
     const hasThumb = v.steps.video === "done";
@@ -155,7 +156,7 @@ function renderGrid(videos) {
       <a class="thumb${hasThumb ? "" : " empty"}" href="#/video/${v.id}" data-id="${v.id}" data-dur="${v.duration || 0}"${v.status === "ready" ? " data-preview" : ""}><span class="img" style="${thumb}"></span><span class="pbar"></span>${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
       <div class="body">
         <a class="title" href="#/video/${v.id}">${esc(v.title)}</a>${bar}${cardMeta(v)}
-        <div class="row">${status}<button class="ghost" data-del="${v.id}">Borrar</button></div>
+        <div class="row">${status}<button class="icon-btn" data-del="${v.id}" title="Borrar vídeo" aria-label="Borrar «${esc(v.title)}»"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>
       </div></article>`;
   }).join("");
 }
@@ -214,7 +215,7 @@ $("#grid").addEventListener("pointerout", (e) => {
 });
 
 $("#grid").addEventListener("click", async (e) => {
-  const id = e.target.dataset.del;
+  const id = e.target.closest("[data-del]")?.dataset.del;
   if (!id || !confirm("¿Borrar este vídeo y todos sus ficheros?")) return;
   try { await api(`/api/videos/${id}`, { method: "DELETE" }); } catch (err) { alert(err.message); }
   refreshLibrary();
@@ -675,10 +676,16 @@ function updateStats() {
   const l = hls.levels[hls.currentLevel];
   const bw = hls.bandwidthEstimate ? fmtKbps(Math.round(hls.bandwidthEstimate / 1000)) : "—";
   const buf = bufferAhead();
+  // Panel de métricas: valor grande, etiqueta y una línea de contexto
+  const metric = (label, value, sub, extra = "", cls = "") =>
+    `<div class="metric ${cls}"><span>${label}</span><b>${value}</b><small>${sub}</small>${extra}</div>`;
+  const low = buf < 2 && !video.paused;
   $("#stats").innerHTML =
-    `<span class="chip" title="Calidad que se está reproduciendo"><b>${levelName(l)}</b>${hls.autoLevelEnabled ? "auto" : "manual"}</span>` +
-    `<span class="chip" title="Ancho de banda estimado por hls.js">↓ ${bw}</span>` +
-    `<span class="chip ${buf < 2 && !video.paused ? "low" : ""}" title="Segundos de vídeo descargados por delante">búfer ${num(buf, 1)} s</span>`;
+    metric("Calidad", levelName(l), hls.autoLevelEnabled ? "elegida automáticamente" : "fijada a mano") +
+    metric("Ancho de banda", bw, "estimado por hls.js") +
+    metric("Búfer", `${num(buf, 1)} s`, low ? "¡casi vacío!" : "de vídeo por delante",
+      `<i class="meter"><i style="width:${Math.min(100, (buf / 20) * 100)}%"></i></i>`, low ? "low" : "") +
+    metric("Red", netLimit ? fmtKbps(netLimit) : "Sin límite", netLimit ? "simulada en el servidor" : "conexión real", "", netLimit ? "warn" : "");
   if ($("#q-badge").textContent.startsWith("AUTO") !== hls.autoLevelEnabled && l)
     $("#q-badge").textContent = (hls.autoLevelEnabled ? "AUTO · " : "") + levelName(l);
   drawChart();
