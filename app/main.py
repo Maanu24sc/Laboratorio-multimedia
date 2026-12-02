@@ -156,3 +156,14 @@ async def hls_file(vid: str, path: str, kbps: int = Query(0, ge=0, le=100_000)):
 # Ficheros del vídeo (subtítulos, miniatura) y la interfaz web.
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+
+
+@app.middleware("http")
+async def revalidate_web(request, call_next):
+    """La interfaz (HTML, CSS, JS) se revalida siempre: tras actualizar la aplicación el navegador
+    no se queda con una versión vieja. Si no ha cambiado, el servidor responde 304 sin reenviarla."""
+    response = await call_next(request)
+    path = request.url.path
+    if not path.startswith(("/api/", "/media/")) and "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
