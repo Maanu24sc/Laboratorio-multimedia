@@ -5,26 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>StreamIA</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261202c">
+  <link rel="stylesheet" href="style.css?v=20261202d">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="grain" aria-hidden="true"></div>
-  <header class="topbar">
+  <aside class="sidebar" aria-label="Navegación principal">
     <a class="brand" href="#/"><img src="favicon.svg" alt=""> StreamIA</a>
+    <nav class="nav">
+      <span class="nav-label">Explorar</span>
+      <a href="#/" data-nav="inicio"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+      <a href="#/biblioteca" data-nav="biblioteca"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7.5" height="7" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="7" rx="1.5"/><rect x="3" y="14" width="7.5" height="7" rx="1.5"/><rect x="13.5" y="14" width="7.5" height="7" rx="1.5"/></svg><span>Biblioteca</span><b class="nav-count" id="nav-lib"></b></a>
+      <a href="#/subir" data-nav="subir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg><span>Añadir vídeo</span><b class="nav-count live" id="nav-work"></b></a>
+      <span class="nav-label">Análisis</span>
+      <a href="#/estadisticas" data-nav="estadisticas"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estadísticas</span></a>
+      <a href="#/como-funciona" data-nav="como"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg><span>Cómo funciona</span></a>
+    </nav>
+    <div class="side-foot">
+      <button type="button" id="cmdk-btn" class="soft cmdk-btn" title="Paleta de comandos"><svg viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></svg><span>Comandos</span><kbd>Ctrl K</kbd></button>
+      <div class="sys-card"><i class="sys-dot"></i><div><b>Sistema en marcha</b><small id="sys-badge">Conectando…</small></div></div>
+    </div>
+  </aside>
+
+  <div class="shell">
+  <header class="topbar">
+    <a class="brand mobile-brand" href="#/"><img src="favicon.svg" alt=""> StreamIA</a>
     <form id="global-search" class="search" role="search">
       <input type="search" name="q" placeholder="Buscar lo que se dice en todos los vídeos…" autocomplete="off">
       <kbd class="search-key">/</kbd>
     </form>
-    <span id="sys-badge" class="badge"></span>
-    <button type="button" id="cmdk-btn" class="soft cmdk-btn" title="Paleta de comandos"><svg viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></svg><span>Comandos</span><kbd>Ctrl K</kbd></button>
   </header>
 
   <!-- Vista 1: biblioteca -->
   <main id="view-library" class="page">
-    <section id="search-results" class="panel" hidden></section>
+    <section id="search-results" class="panel" hidden data-pages="*"></section>
 
-    <section class="hero">
+    <section class="hero" data-pages="inicio">
       <div class="hero-text">
         <span class="eyebrow"><i class="dot"></i> Streaming adaptativo · Whisper · Capítulos</span>
         <h1>Tus vídeos, <span class="grad">listos para ver, buscar y entender.</span></h1>
@@ -34,17 +50,39 @@
       <div id="lib-stats" class="hero-stats"></div>
     </section>
 
-    <ol class="pipeline" aria-label="Qué hace StreamIA con cada vídeo">
+    <ol class="pipeline" data-pages="inicio" aria-label="Qué hace StreamIA con cada vídeo">
       <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><b>Subida</b><small>fichero, enlace o YouTube</small></li>
       <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="13" height="4" rx="1"/><rect x="3" y="16" width="8" height="4" rx="1"/></svg></span><b>Compresión HLS</b><small>360p · 720p · 1080p con ffmpeg</small></li>
       <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Transcripción</b><small>subtítulos con Whisper</small></li>
       <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="12" r="1.6"/></svg></span><b>Capítulos</b><small>y resumen automático</small></li>
     </ol>
 
-    <section class="panel add">
+    <section class="panel" data-pages="inicio" id="continue-panel" hidden>
+      <header class="panel-head"><h2>Continuar viendo</h2></header>
+      <div id="continue-grid" class="grid"></div>
+    </section>
+
+    <section class="panel" data-pages="inicio">
+      <header class="panel-head">
+        <h2>Añadidos recientemente</h2>
+        <a class="link-more" href="#/biblioteca">Ver toda la biblioteca <svg viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+      </header>
+      <div id="recent" class="grid"></div>
+      <div id="recent-empty" class="empty" hidden>
+        <b>Todavía no hay vídeos</b>
+        <span class="muted">Empieza subiendo uno.</span>
+        <a class="btn-link" href="#/subir">Añadir vídeo</a>
+      </div>
+    </section>
+
+    <header class="page-head" data-pages="biblioteca"><h1>Biblioteca</h1><p class="muted">Todos tus vídeos: los listos para ver y los que se están procesando.</p></header>
+    <header class="page-head" data-pages="subir"><h1>Añadir vídeo</h1><p class="muted">Sube un fichero o pega un enlace; StreamIA lo comprime, lo transcribe y lo divide en capítulos.</p></header>
+    <header class="page-head" data-pages="estadisticas"><h1>Estadísticas</h1><p class="muted">Lo que ha hecho StreamIA con tus vídeos: compresión, tiempos de procesado y contenido.</p></header>
+    <header class="page-head" data-pages="como"><h1>Cómo funciona</h1><p class="muted">Del fichero original al streaming adaptativo con subtítulos, capítulos y búsqueda.</p></header>
+    <section class="panel add" data-pages="subir">
       <header class="panel-head">
         <div>
-          <h2>Añadir vídeo</h2>
+          <h2>Nuevo vídeo</h2>
           <p class="muted">MP4, MKV, MOV, AVI, WebM… o un enlace de YouTube, Vimeo o a un fichero.</p>
         </div>
       </header>
@@ -78,9 +116,80 @@
       <p id="add-msg" class="msg"></p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-pages="subir">
+      <header class="panel-head"><h2>Cola de procesado <span id="queue-count" class="count"></span></h2></header>
+      <div id="queue" class="queue"></div>
+    </section>
+
+    <section data-pages="estadisticas">
+      <div id="kpis" class="kpis"></div>
+      <div class="dash-grid">
+        <section class="panel">
+          <header class="panel-head"><div><h2>Tamaño de cada versión</h2><p class="muted">Porcentaje del tamaño del fichero original. La línea marca el 100 %.</p></div></header>
+          <div id="chart-size" class="hchart"></div>
+        </section>
+        <section class="panel">
+          <header class="panel-head"><div><h2>Tiempo de procesado</h2><p class="muted">Segundos de cada paso por vídeo.</p></div></header>
+          <p class="legend dash-legend"><i style="background:#bd8a2a"></i> Compresión <i style="background:#14a58f"></i> Transcripción <i style="background:#8a7cf0"></i> Capítulos</p>
+          <div id="chart-time" class="hchart"></div>
+        </section>
+      </div>
+      <section class="panel">
+        <header class="panel-head"><div><h2>Detalle por vídeo</h2><p class="muted">Los mismos datos en tabla.</p></div></header>
+        <div class="table-wrap"><table id="dash-table"></table></div>
+      </section>
+    </section>
+
+    <section data-pages="como" class="how">
+      <ol class="how-steps">
+        <li class="panel">
+          <span class="how-n">1</span>
+          <h3>Entrada</h3>
+          <p>El vídeo llega por subida (con barra de progreso) o por enlace. Los enlaces a páginas como YouTube se descargan con <b>yt-dlp</b>, que une la mejor pista de vídeo y la de audio. Cada vídeo entra en una <b>cola</b> y se procesa en segundo plano.</p>
+          <p class="how-tech">FastAPI · yt-dlp · cola de trabajo</p>
+        </li>
+        <li class="panel">
+          <span class="how-n">2</span>
+          <h3>Compresión y HLS</h3>
+          <p><b>ffmpeg</b> recodifica el vídeo en H.264 + AAC en varias calidades (360p, 720p y 1080p, nunca por encima del original) y lo corta en <b>segmentos de 4 s</b>. Una lista maestra (<code>master.m3u8</code>) enlaza las calidades.</p>
+          <p class="how-tech">ffmpeg · H.264 · AAC · MPEG-TS · HLS</p>
+        </li>
+        <li class="panel">
+          <span class="how-n">3</span>
+          <h3>Transcripción</h3>
+          <p><b>Whisper</b> (faster-whisper) convierte el audio en texto con el instante de cada palabra. Con eso se generan los <b>subtítulos WebVTT</b>, la transcripción tipo karaoke y el índice para buscar lo que se dice.</p>
+          <p class="how-tech">faster-whisper · WebVTT · búsqueda</p>
+        </li>
+        <li class="panel">
+          <span class="how-n">4</span>
+          <h3>Capítulos y resumen</h3>
+          <p>Con clave de Anthropic, <b>Claude</b> propone capítulos y un resumen. Sin ella, un <b>método local</b> corta en las pausas largas, titula con palabras clave (TF-IDF) y elige las frases más representativas.</p>
+          <p class="how-tech">Claude · TF-IDF · resumen extractivo</p>
+        </li>
+        <li class="panel">
+          <span class="how-n">5</span>
+          <h3>Reproducción adaptativa</h3>
+          <p><b>hls.js</b> mide el ancho de banda con cada segmento y elige la calidad que cabe en la conexión, con un búfer de 12–20 s. «Simular red» hace que el servidor envíe los segmentos más despacio para verlo en directo.</p>
+          <p class="how-tech">hls.js · ABR · Web Audio API</p>
+        </li>
+      </ol>
+      <section class="panel arch">
+        <header class="panel-head"><h2>Arquitectura</h2></header>
+        <div class="arch-flow">
+          <div class="arch-box"><b>Navegador</b><small>HTML, CSS y JS · hls.js</small></div>
+          <span class="arch-arrow">HTTP / HLS</span>
+          <div class="arch-box"><b>Servidor FastAPI</b><small>API REST · ficheros · red simulada</small></div>
+          <span class="arch-arrow">cola</span>
+          <div class="arch-box"><b>Procesado</b><small>ffmpeg · Whisper · capítulos</small></div>
+          <span class="arch-arrow">escribe</span>
+          <div class="arch-box"><b>media/</b><small>HLS · VTT · miniatura · meta.json</small></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel" data-pages="biblioteca">
       <header class="panel-head">
-        <h2>Biblioteca <span id="lib-count" class="count"></span></h2>
+        <h2>Vídeos <span id="lib-count" class="count"></span></h2>
         <div class="lib-tools">
           <div class="seg" id="lib-filter" role="group" aria-label="Filtrar vídeos">
             <button type="button" class="on" data-f="all">Todos</button>
@@ -104,7 +213,7 @@
 
   <!-- Vista 2: reproductor -->
   <main id="view-player" class="page" hidden>
-    <a href="#/" class="back">← Biblioteca</a>
+    <a href="#/biblioteca" class="back">← Biblioteca</a>
     <h1 id="v-title"></h1>
     <div class="v-head">
       <div id="v-meta" class="chips"></div>
@@ -194,6 +303,7 @@
     <span><b>StreamIA</b> · Práctica de Multimedia · UCLM</span>
     <span class="muted">FastAPI · ffmpeg · HLS · hls.js · faster-whisper · Web Audio API</span>
   </footer>
+  </div>
 
   <!-- Paleta de comandos -->
   <div id="palette" class="modal" hidden role="dialog" aria-modal="true" aria-label="Paleta de comandos">
@@ -253,6 +363,6 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="vendor/hls.min.js"></script>
-  <script src="app.js?v=20261202c"></script>
+  <script src="app.js?v=20261202d"></script>
 </body>
 </html>

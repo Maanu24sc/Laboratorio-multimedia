@@ -52,8 +52,15 @@ function route() {
   stopPreview();
   document.body.classList.remove("cinema");
   const m = (location.hash || "").match(/^#\/video\/([a-f0-9]{10})(?:\?t=([\d.]+))?/);
-  if (m) showPlayer(m[1], m[2] ? parseFloat(m[2]) : null);
-  else { stopPlayer(); showLibrary(); }
+  if (m) { setNav("biblioteca"); showPlayer(m[1], m[2] ? parseFloat(m[2]) : null); return; }
+  const slug = ((location.hash || "").match(/^#\/([\w-]*)/) || [])[1] || "";
+  stopPlayer();
+  showLibrary(PAGES[slug] || "inicio");
+}
+const PAGES = { "": "inicio", biblioteca: "biblioteca", subir: "subir", estadisticas: "estadisticas", "como-funciona": "como" };
+const PAGE_TITLE = { inicio: "StreamIA", biblioteca: "Biblioteca", subir: "Añadir vídeo", estadisticas: "Estadísticas", como: "Cómo funciona" };
+function setNav(page) {
+  document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
 }
 window.addEventListener("hashchange", route);
 
@@ -61,12 +68,21 @@ window.addEventListener("hashchange", route);
 let libTimer = null;
 const STEP_LABEL = { download: "Descargando", video: "Comprimiendo", subtitles: "Transcribiendo", chapters: "Capítulos" };
 
-function showLibrary() {
+let currentPage = null;
+function showLibrary(page = "inicio") {
   $("#view-player").hidden = true;
   const lib = $("#view-library");
-  if (lib.hidden) enter(lib);
+  if (lib.hidden || currentPage !== page) { enter(lib); scrollTo(0, 0); }
+  if (currentPage && currentPage !== page) $("#search-results").hidden = true;
   lib.hidden = false;
-  document.title = "StreamIA";
+  currentPage = page;
+  lib.dataset.page = page;
+  lib.querySelectorAll("[data-pages]").forEach((el) => {
+    const pages = el.dataset.pages;
+    if (pages !== "*" && el.id !== "continue-panel") el.hidden = !pages.split(" ").includes(page);
+  });
+  setNav(page);
+  document.title = page === "inicio" ? "StreamIA" : `${PAGE_TITLE[page]} · StreamIA`;
   refreshLibrary();
 }
 
@@ -148,26 +164,35 @@ function renderGrid(videos = libVideos) {
   $("#empty").hidden = shown.length > 0;
   $("#empty b").textContent = videos.length ? "Ningún vídeo con este filtro" : "Todavía no hay vídeos";
   $("#empty span").textContent = videos.length ? "Prueba con «Todos»." : "Sube uno o pega un enlace para empezar.";
-  let n = 0;
-  $("#grid").innerHTML = shown.map((v) => {
+  const counter = { n: 0 };
+  $("#grid").innerHTML = shown.map((v) => cardHtml(v, seenCards, counter)).join("");
+  renderHome(videos);
+  renderQueue(videos);
+  renderDash(videos);
+  const work = videos.filter((v) => v.status === "queued" || v.status === "processing").length;
+  $("#nav-lib").textContent = videos.length || "";
+  $("#nav-work").textContent = work || "";
+}
+
+function cardHtml(v, seen, counter, opts = {}) {
     const hasThumb = v.steps.video === "done";
     const thumb = hasThumb ? `background-image:url('/media/${v.id}/thumb.jpg')` : "";
-    const isNew = !seenCards.has(v.id);
-    seenCards.add(v.id);
+    const isNew = !seen.has(v.id);
+    seen.add(v.id);
     let status;
     if (v.status === "ready") status = `<span class="status ready">Listo</span>`;
     else if (v.status === "error") status = `<span class="status error" title="${esc(v.error)}">Error</span>`;
     else if (v.status === "queued") status = `<span class="status queued">En cola</span>`;
     else status = `<span class="status processing">${STEP_LABEL[v.step] || "Procesando"} ${Math.round(v.progress)}%</span>`;
     const bar = v.status === "processing" ? `<div class="bar"><i style="width:${v.progress}%"></i></div>` : "";
-    return `<article class="card${isNew ? " in" : ""}" style="--i:${isNew ? n++ : 0}">
-      <a class="thumb${hasThumb ? "" : " empty"}" href="#/video/${v.id}" data-id="${v.id}" data-dur="${v.duration || 0}"${v.status === "ready" ? " data-preview" : ""}><span class="img" style="${thumb}"></span><span class="pbar"></span>${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
+    return `<article class="card${isNew ? " in" : ""}" style="--i:${isNew ? counter.n++ : 0}">
+      <a class="thumb${hasThumb ? "" : " empty"}" href="#/video/${v.id}" data-id="${v.id}" data-dur="${v.duration || 0}"${v.status === "ready" ? " data-preview" : ""}><span class="img" style="${thumb}"></span><span class="pbar"></span>${watched(v)}${v.duration ? `<span class="dur">${fmt(v.duration)}</span>` : ""}</a>
       <div class="body">
         <a class="title" href="#/video/${v.id}">${esc(v.title)}</a>${bar}${cardMeta(v)}
-        <div class="row">${status}<button class="icon-btn" data-del="${v.id}" title="Borrar vídeo" aria-label="Borrar «${esc(v.title)}»"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>
+        <div class="row">${status}${opts.del === false ? "" : `<button class="icon-btn" data-del="${v.id}" title="Borrar vídeo" aria-label="Borrar «${esc(v.title)}»"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>`}</div>
       </div></article>`;
-  }).join("");
 }
+
 
 $("#lib-filter").addEventListener("click", (e) => {
   const b = e.target.closest("[data-f]");
@@ -177,6 +202,9 @@ $("#lib-filter").addEventListener("click", (e) => {
   renderGrid();
 });
 $("#lib-sort").addEventListener("change", () => renderGrid());
+
+// Los eventos de las tarjetas se escuchan en todas las rejillas
+function onCards(type, fn) { for (const sel of ["#grid", "#recent", "#continue-grid"]) $(sel).addEventListener(type, fn); }
 
 // Vista previa al pasar el ratón, como en las plataformas de vídeo: la versión 360p, sin sonido,
 // desde el 30 % del vídeo. Se crea un reproductor hls.js pequeño y se destruye al salir.
@@ -203,20 +231,20 @@ function stopPreview() {
   preview.thumb.classList.remove("previewing");
   preview = null;
 }
-$("#grid").addEventListener("pointerover", (e) => {
+onCards("pointerover", (e) => {
   const thumb = e.target.closest(".card")?.querySelector(".thumb[data-preview]");
   if (!thumb || preview?.thumb === thumb) return;
   clearTimeout(previewTimer);
   previewTimer = setTimeout(() => startPreview(thumb), 450);
 });
-$("#grid").addEventListener("pointerleave", stopPreview);
-$("#grid").addEventListener("pointerout", (e) => {
+onCards("pointerleave", stopPreview);
+onCards("pointerout", (e) => {
   const card = e.target.closest(".card");
   if (card && !card.contains(e.relatedTarget)) stopPreview();
 });
 
 // Inclinación 3D y foco de luz que sigue al ratón
-$("#grid").addEventListener("pointermove", (e) => {
+onCards("pointermove", (e) => {
   const card = e.target.closest(".card");
   if (!card || reduceMotion) return;
   const r = card.getBoundingClientRect();
@@ -226,12 +254,12 @@ $("#grid").addEventListener("pointermove", (e) => {
   card.style.setProperty("--rx", `${(0.5 - py) * 9}deg`);
   card.style.setProperty("--ry", `${(px - 0.5) * 11}deg`);
 });
-$("#grid").addEventListener("pointerout", (e) => {
+onCards("pointerout", (e) => {
   const card = e.target.closest(".card");
   if (card && !card.contains(e.relatedTarget)) { card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); }
 });
 
-$("#grid").addEventListener("click", async (e) => {
+onCards("click", async (e) => {
   const id = e.target.closest("[data-del]")?.dataset.del;
   if (!id || !confirm("¿Borrar este vídeo y todos sus ficheros?")) return;
   try { await api(`/api/videos/${id}`, { method: "DELETE" }); } catch (err) { alert(err.message); }
@@ -319,7 +347,7 @@ $("#global-search").addEventListener("submit", async (e) => {
   const q = e.target.q.value.trim();
   const box = $("#search-results");
   if (!q) { box.hidden = true; return; }
-  if (location.hash.startsWith("#/video/")) location.hash = "#/";
+  if (location.hash.startsWith("#/video/")) location.hash = "#/biblioteca";
   const results = await api(`/api/search?q=${encodeURIComponent(q)}`).catch(() => []);
   const total = results.reduce((n, r) => n + r.hits.length, 0);
   box.innerHTML = `<div class="row" style="display:flex;justify-content:space-between;align-items:center">
@@ -359,7 +387,9 @@ async function showPlayer(vid, t) {
   const meta = await api(`/api/videos/${vid}`).catch(() => null);
   if (!meta) { $("#v-title").textContent = "Vídeo no encontrado"; return; }
   current = meta;
-  pendingSeek = t;
+  const saved = t == null ? savedPos(vid) : null;
+  pendingSeek = saved ? saved.t : t;
+  if (saved) toast(`Continúas donde lo dejaste: ${fmt(saved.t)}`);
   document.title = `${meta.title} · StreamIA`;
   $("#v-title").textContent = meta.title;
   poll();
@@ -794,9 +824,11 @@ function scrollInto(container, el) {
   }
 }
 
+let lastSave = 0;
 video.addEventListener("timeupdate", () => {
   if (!current) return;
   const t = video.currentTime;
+  if (Math.abs(t - lastSave) > 2 && video.duration) { lastSave = t; savePos(current.id, t, video.duration); }
   const chs = current.chapters || [];
   const ci = indexAt(chs, t);
   document.querySelectorAll("#chapters li, #chapter-bar .seg").forEach((el) => {
@@ -893,6 +925,106 @@ document.addEventListener("keydown", (e) => {
 });
 
 
+
+// ---------- Continuar viendo (posición guardada en este navegador) ----------
+const POS_KEY = "streamia:pos";
+function readPos() { try { return JSON.parse(localStorage.getItem(POS_KEY)) || {}; } catch { return {}; } }
+function savePos(id, t, d) {
+  const all = readPos();
+  if (t < 5 || t > d - 5) delete all[id];  // al principio o casi acabado: no hay nada que continuar
+  else all[id] = { t: Math.round(t), d: Math.round(d), at: Date.now() };
+  try { localStorage.setItem(POS_KEY, JSON.stringify(all)); } catch { /* sin almacenamiento */ }
+}
+function savedPos(id) { return readPos()[id] || null; }
+function watched(v) {
+  const p = savedPos(v.id);
+  return p ? `<span class="watched" title="Visto hasta ${fmt(p.t)}"><i style="width:${Math.min(100, (p.t / p.d) * 100)}%"></i></span>` : "";
+}
+
+// ---------- Inicio: continuar viendo y recientes ----------
+const homeSeen = new Set(), contSeen = new Set();
+function renderHome(videos) {
+  const ready = videos.filter((v) => v.status === "ready");
+  const pos = readPos();
+  const cont = ready.filter((v) => pos[v.id]).sort((a, b) => pos[b.id].at - pos[a.id].at).slice(0, 4);
+  $("#continue-panel").hidden = currentPage !== "inicio" || !cont.length;
+  $("#continue-grid").innerHTML = cont.map((v) => cardHtml(v, contSeen, { n: 0 }, { del: false })).join("");
+  const recent = videos.slice(0, 4);
+  $("#recent").innerHTML = recent.map((v) => cardHtml(v, homeSeen, { n: 0 }, { del: false })).join("");
+  $("#recent-empty").hidden = videos.length > 0;
+}
+
+// ---------- Añadir: cola de procesado ----------
+function renderQueue(videos) {
+  const work = videos.filter((v) => v.status !== "ready").slice(0, 12);
+  $("#queue-count").textContent = work.length || "";
+  const steps = [["download", "Descarga"], ["video", "Compresión"], ["subtitles", "Transcripción"], ["chapters", "Capítulos"]];
+  const state = (v, k) => {
+    if (k === "download") return v.source_url ? (v.source ? "done" : v.step === "download" ? "running" : "pending") : null;
+    return v.steps[k];
+  };
+  $("#queue").innerHTML = work.length ? work.map((v) => `
+    <article class="q-item ${v.status}">
+      <div class="q-main">
+        <a class="q-title" href="#/video/${v.id}">${esc(v.title)}</a>
+        <span class="status ${v.status}">${v.status === "error" ? "Error" : v.status === "queued" ? "En cola" : `${STEP_LABEL[v.step] || "Procesando"} ${Math.round(v.progress)} %`}</span>
+      </div>
+      <ol class="q-steps">${steps.filter(([k]) => state(v, k) !== null).map(([k, label]) =>
+        `<li class="${state(v, k) || "pending"}"><i></i>${label}</li>`).join("")}</ol>
+      ${v.status === "processing" ? `<div class="bar"><i style="width:${v.progress}%"></i></div>` : ""}
+      ${v.error ? `<p class="msg err">${esc(v.error)}</p>` : ""}
+    </article>`).join("")
+    : `<div class="empty"><b>No hay nada procesándose</b><span class="muted">Los vídeos que añadas aparecerán aquí con el progreso de cada paso.</span></div>`;
+}
+
+// ---------- Estadísticas ----------
+function renderDash(videos) {
+  const ready = videos.filter((v) => v.status === "ready" && v.renditions?.length);
+  const secs = ready.reduce((n, v) => n + (v.duration || 0), 0);
+  const orig = ready.reduce((n, v) => n + (v.source_size || 0), 0);
+  const hlsAll = ready.reduce((n, v) => n + v.renditions.reduce((m, r) => m + r.size, 0), 0);
+  const proc = ready.reduce((n, v) => n + Object.values(v.timings || {}).reduce((m, x) => m + (x || 0), 0), 0);
+  const words = ready.reduce((n, v) => n + (v.chapters?.length || 0), 0);
+  const langs = [...new Set(ready.map((v) => v.language).filter(Boolean))];
+  const kpi = (label, value, sub) => `<div class="kpi"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
+  $("#kpis").innerHTML = ready.length ? [
+    kpi("Vídeos procesados", ready.length, `${videos.length - ready.length} en proceso o con error`),
+    kpi("Contenido", fmt(secs), "duración total"),
+    kpi("HLS generado", fmtBytes(hlsAll), `todas las calidades; original: ${fmtBytes(orig)}`),
+    kpi("Tiempo de procesado", `${num(proc, 0)} s`, secs ? `${num(proc / secs, 1)} s por cada segundo de vídeo` : ""),
+    kpi("Capítulos", words, `${langs.length} idioma${langs.length === 1 ? "" : "s"}: ${langs.map((l) => (LANGS[l] || l)).join(", ") || "—"}`),
+  ].join("") : `<div class="empty"><b>Aún no hay datos</b><span class="muted">Procesa un vídeo para ver sus estadísticas.</span></div>`;
+
+  // Tamaño de cada versión en % del original (una sola serie: un solo color y etiquetas directas)
+  const rows = ready.map((v) => ({ v, rs: v.renditions.map((r) => ({ r, pct: (r.size / v.source_size) * 100 })) }));
+  const maxPct = Math.max(100, ...rows.flatMap((x) => x.rs.map((y) => y.pct)));
+  $("#chart-size").innerHTML = rows.map(({ v, rs }) => `
+    <div class="hc-group"><div class="hc-title">${esc(v.title)} <small>original ${fmtBytes(v.source_size)}</small></div>
+      ${rs.map(({ r, pct }) => `<div class="hc-row" title="${esc(v.title)} · ${r.name}: ${fmtBytes(r.size)} (${num(pct, 1)} % del original)">
+        <span class="hc-label">${r.name}</span>
+        <span class="hc-track"><i class="hc-bar" style="width:${(pct / maxPct) * 100}%"></i><i class="hc-ref" style="left:${(100 / maxPct) * 100}%"></i></span>
+        <span class="hc-value">${num(pct, 1)} %</span></div>`).join("")}
+    </div>`).join("") || `<p class="muted">Sin datos.</p>`;
+
+  // Tiempo de procesado: barras apiladas (compresión, transcripción, capítulos)
+  const parts = [["video", "Compresión", "#bd8a2a"], ["subtitles", "Transcripción", "#14a58f"], ["chapters", "Capítulos", "#8a7cf0"]];
+  const total = (v) => parts.reduce((n, [k]) => n + (v.timings?.[k] || 0), 0);
+  const maxT = Math.max(1, ...ready.map(total));
+  $("#chart-time").innerHTML = ready.map((v) => `
+    <div class="hc-row tall">
+      <span class="hc-label wide" title="${esc(v.title)}">${esc(v.title)}</span>
+      <span class="hc-track stack">${parts.map(([k, name, color]) => {
+        const x = v.timings?.[k] || 0;
+        return x > 0 ? `<i class="hc-seg" style="width:${(x / maxT) * 100}%;background:${color}" title="${name}: ${num(x, 1)} s"></i>` : "";
+      }).join("")}</span>
+      <span class="hc-value">${num(total(v), 1)} s</span></div>`).join("") || `<p class="muted">Sin datos.</p>`;
+
+  $("#dash-table").innerHTML = ready.length ? `<thead><tr><th>Vídeo</th><th>Duración</th><th>Original</th><th>Calidades</th><th>HLS (todas)</th><th>Compresión</th><th>Transcripción</th><th>Idioma</th></tr></thead><tbody>` +
+    ready.map((v) => `<tr><td>${esc(v.title)}</td><td>${fmt(v.duration)}</td><td>${fmtBytes(v.source_size)}</td>
+      <td>${v.renditions.map((r) => r.name).join(" · ")}</td><td>${fmtBytes(v.renditions.reduce((m, r) => m + r.size, 0))}</td>
+      <td>${num(v.timings?.video || 0, 1)} s</td><td>${num(v.timings?.subtitles || 0, 1)} s</td><td>${LANGS[v.language] || v.language || "—"}</td></tr>`).join("") + "</tbody>" : "";
+}
+
 // ---------- Ventanas modales ----------
 let modalOpen = null, modalReturn = null;
 function openModal(sel) {
@@ -934,8 +1066,11 @@ async function openPalette() {
       ...net.map(([name, v]) => ({ group: "Simular red", label: `Red: ${name}`, hint: netLimit === v ? "actual" : "", run: () => setNet(v) })),
     ] : []),
     ...videos.map((v) => ({ group: "Vídeos", label: v.title, hint: v.status === "ready" ? fmt(v.duration) : "procesando", run: () => { location.hash = `#/video/${v.id}`; } })),
-    { group: "General", label: "Ir a la biblioteca", hint: "", run: () => { location.hash = "#/"; } },
-    { group: "General", label: "Añadir un vídeo", hint: "", run: () => { location.hash = "#/"; setTimeout(() => $(".panel.add").scrollIntoView({ behavior: "smooth", block: "center" }), 120); } },
+    { group: "Ir a", label: "Inicio", hint: "", run: () => { location.hash = "#/"; } },
+    { group: "Ir a", label: "Biblioteca", hint: "", run: () => { location.hash = "#/biblioteca"; } },
+    { group: "Ir a", label: "Añadir un vídeo", hint: "", run: () => { location.hash = "#/subir"; } },
+    { group: "Ir a", label: "Estadísticas", hint: "", run: () => { location.hash = "#/estadisticas"; } },
+    { group: "Ir a", label: "Cómo funciona", hint: "", run: () => { location.hash = "#/como-funciona"; } },
     { group: "General", label: "Atajos de teclado", hint: "?", run: () => openModal("#shortcuts") },
   ];
   $("#pal-input").value = "";

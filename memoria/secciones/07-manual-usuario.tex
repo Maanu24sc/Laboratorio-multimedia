@@ -3,18 +3,18 @@
 
 \subsection{Biblioteca: añadir y gestionar vídeos}
 
-La pantalla principal (figura~\ref{fig:biblioteca}) tiene tres partes:
+La aplicación se organiza con una barra lateral (abajo en el móvil) con cinco secciones: \enquote{Inicio} (figura~\ref{fig:biblioteca}), con un resumen, los vídeos recientes y \enquote{Continuar viendo}, que retoma cada vídeo donde se dejó; \enquote{Biblioteca}; \enquote{Añadir vídeo}; \enquote{Estadísticas}, con el tamaño de cada calidad frente al original y el tiempo de cada paso del procesado; y \enquote{Cómo funciona}, que explica el proceso.
 
 \begin{itemize}
-  \item \textbf{Añadir vídeo.} Se puede arrastrar un fichero al recuadro o pulsar sobre él para elegirlo; el título es opcional. Al pulsar \enquote{Subir} aparece una barra con el progreso de la subida. A la derecha, \enquote{Descargar desde URL} añade un vídeo a partir de un enlace directo a un fichero (por ejemplo, \texttt{.mp4}) o de una página de vídeo como YouTube o Vimeo; si no se escribe un título, se usa el de la página. Se admiten los formatos habituales: MP4, MKV, MOV, AVI, WebM, etc.
-  \item \textbf{Biblioteca.} Cada vídeo aparece como una tarjeta con su miniatura, duración y estado. Mientras se procesa muestra el paso en curso (descarga, compresión, transcripción o capítulos) y su porcentaje, que se actualizan solos. \enquote{Borrar} elimina el vídeo y todos sus ficheros.
+  \item \textbf{Añadir vídeo.} Debajo del formulario, la cola de procesado muestra el estado de cada paso. Se puede arrastrar un fichero al recuadro o pulsar sobre él para elegirlo; el título es opcional. Al pulsar \enquote{Subir} aparece una barra con el progreso de la subida. A la derecha, \enquote{Descargar desde URL} añade un vídeo a partir de un enlace directo a un fichero (por ejemplo, \texttt{.mp4}) o de una página de vídeo como YouTube o Vimeo; si no se escribe un título, se usa el de la página. Se admiten los formatos habituales: MP4, MKV, MOV, AVI, WebM, etc.
+  \item \textbf{Biblioteca.} Cada vídeo aparece como una tarjeta con su miniatura, duración y estado. Mientras se procesa muestra el paso en curso y su porcentaje. Se puede filtrar y ordenar, y el icono de la papelera borra el vídeo con todos sus ficheros.
   \item \textbf{Buscador superior.} Busca una palabra o frase en lo que se dice en todos los vídeos. Los resultados se agrupan por vídeo y, al pulsar uno, se abre el reproductor en ese instante.
 \end{itemize}
 
 \begin{figure}[ht]
 \centering
 \IfFileExists{img/captura-biblioteca.png}{\includegraphics[width=0.8\linewidth]{captura-biblioteca}}{\pendiente{captura de la biblioteca}}
-\caption{Pantalla principal: añadir vídeos y biblioteca.}
+\caption{Inicio: barra lateral con las secciones, resumen y vídeos recientes.}
 \label{fig:biblioteca}
 \end{figure}
 
