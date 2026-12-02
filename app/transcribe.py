@@ -37,12 +37,17 @@ def load_audio(src: Path):
     return np.frombuffer(proc.stdout, dtype=np.float32)
 
 
-def transcribe(src: Path, duration: float, on_progress) -> tuple[list[dict], str]:
-    """Devuelve los segmentos con tiempos por palabra y el idioma detectado."""
+def transcribe(src: Path, duration: float, on_progress, title: str | None = None) -> tuple[list[dict], str]:
+    """Devuelve los segmentos con tiempos por palabra y el idioma detectado.
+
+    El título del vídeo se pasa a Whisper como contexto (initial_prompt): le ayuda a acertar
+    con los nombres propios y las palabras clave del tema.
+    """
     model = _get_model()
     audio = load_audio(src)
     segments, info = model.transcribe(
-        audio, language=WHISPER_LANGUAGE, vad_filter=True, word_timestamps=True, beam_size=5
+        audio, language=WHISPER_LANGUAGE, vad_filter=True, word_timestamps=True, beam_size=5,
+        initial_prompt=f"{title}." if title else None,
     )
     result = []
     for seg in segments:

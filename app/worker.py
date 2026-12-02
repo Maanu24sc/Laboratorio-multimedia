@@ -93,7 +93,7 @@ def process(vid: str) -> None:
         else:
             library.update(vid, step="subtitles", progress=0, steps={"subtitles": "running"})
             t0 = time.monotonic()
-            segments, language = transcribe.transcribe(src, meta["duration"], _progress(vid))
+            segments, language = transcribe.transcribe(src, meta["duration"], _progress(vid), meta.get("title"))
             library.write_json(vid, "transcript.json", segments)
             transcribe.write_vtt(transcribe.build_cues(segments), d / "subtitles.vtt")
             meta = library.update(vid, language=language, steps={"subtitles": "done"},
