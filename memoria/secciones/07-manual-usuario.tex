@@ -34,7 +34,7 @@ Al pulsar un vídeo se abre el reproductor (figura~\ref{fig:reproductor}). Si to
   \item \textbf{Calidad.} \enquote{Auto} deja que el reproductor elija según la conexión; también se puede fijar 360p, 720p o 1080p. La calidad en reproducción aparece sobre el vídeo (por ejemplo, \enquote{AUTO · 1080p}) y destella cuando cambia; a la derecha de los controles se ven además el ancho de banda estimado y los segundos de vídeo en el búfer, que se marcan en rojo si bajan de 2~s.
   \item \textbf{Subtítulos.} Se activan o desactivan con la casilla o con la tecla \texttt{C}.
   \item \textbf{Panel lateral.} La pestaña \enquote{Capítulos} lista los capítulos con su minuto; \enquote{Transcripción} muestra todo el texto, resalta la frase que se está diciendo y, dentro de ella, la palabra exacta, como en un karaoke, y permite saltar a cualquier frase pulsándola. El buscador del panel busca solo en este vídeo y resalta las coincidencias.
-  \item \textbf{Compresión y streaming.} Tabla con el tamaño, la resolución y el \textit{bitrate} de cada calidad frente al original, con la calidad en reproducción resaltada; gráfica de los últimos 90~s con el ancho de banda estimado (azul) y el \textit{bitrate} de la calidad que se descarga (morado); y el registro de los cambios de calidad, con el instante del vídeo, si sube o baja y el ancho de banda que lo motivó.
+  \item \textbf{Compresión y streaming.} Tabla con el tamaño, la resolución y el \textit{bitrate} de cada calidad frente al original, con la calidad en reproducción resaltada; gráfica de los últimos 90~s con el ancho de banda estimado (verde azulado) y el \textit{bitrate} de la calidad que se descarga (dorado); y el registro de los cambios de calidad, con el instante del vídeo, si sube o baja y el ancho de banda que lo motivó.
 \end{itemize}
 
 \paragraph{Atajos de teclado.} \texttt{Espacio}: reproducir o pausar; \texttt{J} y \texttt{L}: retroceder o avanzar 10~s; \texttt{N} y \texttt{P}: capítulo siguiente o anterior; \texttt{C}: subtítulos; \texttt{T}: modo cine; \texttt{/}: ir al buscador.
@@ -44,6 +44,6 @@ Al pulsar un vídeo se abre el reproductor (figura~\ref{fig:reproductor}). Si to
 \begin{figure}[ht]
 \centering
 \IfFileExists{img/captura-streaming.png}{\includegraphics[width=0.9\linewidth]{captura-streaming}}{\pendiente{captura del panel de streaming}}
-\caption{Red simulada a 1,1~Mbit/s: el ancho de banda estimado (azul) cae por debajo de 1080p y el reproductor baja a 360p.}
+\caption{Red simulada a 1,1~Mbit/s: el ancho de banda estimado (verde azulado) cae por debajo de 1080p y el reproductor baja a 360p.}
 \label{fig:abr}
 \end{figure}

@@ -534,9 +534,9 @@ function drawSpectrum() {
     if (i < 6) bass += specLevels[i] / 6;
   }
   const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0, "#7c5cff"); g.addColorStop(0.5, "#22d3ee"); g.addColorStop(1, "#ff4fd8");
+  g.addColorStop(0, "#5fbfb0"); g.addColorStop(0.5, "#f0d899"); g.addColorStop(1, "#d4ae5c");
   ctx.fillStyle = g;
-  ctx.shadowColor = "rgba(34, 211, 238, .7)"; ctx.shadowBlur = 10;
+  ctx.shadowColor = "rgba(212, 174, 92, .6)"; ctx.shadowBlur = 10;
   const mid = h / 2;
   for (let i = 0; i < n; i++) {
     const bh = Math.max(2, specLevels[i] * (h - 6));
@@ -624,15 +624,15 @@ function drawChart() {
   ctx.font = "500 11px 'JetBrains Mono', monospace";
   ctx.lineWidth = 1;
   for (const v of [1000, 2500, 5000, 10000, 20000].filter((v) => v < max)) {
-    ctx.strokeStyle = "rgba(255,255,255,.07)";
+    ctx.strokeStyle = "rgba(255,255,255,.06)";
     ctx.beginPath(); ctx.moveTo(0, y(v)); ctx.lineTo(w, y(v)); ctx.stroke();
-    ctx.fillStyle = "#6f7590";
+    ctx.fillStyle = "#6f8a89";
     ctx.fillText(fmtKbps(v), 8, y(v) - 4);
   }
   if (netLimit) {  // límite de la red simulada
-    ctx.strokeStyle = "#ffbd4a"; ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "#f0905a"; ctx.setLineDash([6, 5]);
     ctx.beginPath(); ctx.moveTo(0, y(netLimit)); ctx.lineTo(w, y(netLimit)); ctx.stroke();
-    ctx.setLineDash([]); ctx.fillStyle = "#ffbd4a";
+    ctx.setLineDash([]); ctx.fillStyle = "#f0905a";
     ctx.fillText(`red simulada ${fmtKbps(netLimit)}`, w - 190, y(netLimit) - 5);
   }
   const pts = samples.filter((s) => now - s.t < win);
@@ -659,9 +659,9 @@ function drawChart() {
     ctx.fillStyle = color;  // punto brillante en el valor actual
     ctx.beginPath(); ctx.arc(w - 4, y(pts[pts.length - 1][key]), 3.5, 0, Math.PI * 2); ctx.fill();
   };
-  line("bw", "#22d3ee", "rgba(34, 211, 238, .28)", false);
-  line("level", "#b3a4ff", "rgba(124, 92, 255, .22)", true);
-  ctx.fillStyle = "#6f7590";
+  line("bw", "#5fbfb0", "rgba(95, 191, 176, .26)", false);
+  line("level", "#d4ae5c", "rgba(212, 174, 92, .2)", true);
+  ctx.fillStyle = "#6f8a89";
   ctx.fillText("últimos 90 s", w - 96, h - 4);
 }
 
