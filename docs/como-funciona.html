@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo funciona StreamIA</title>
+<style>
+  :root {
+    --bg: #0c0a08; --panel: #17120d; --line: rgba(255,255,255,.09); --text: #f5efe8; --muted: #a89f95;
+    --orange: #ff7a1a; --amber: #ffc23d; --coral: #ff4d5e;
+    --grad: linear-gradient(100deg, var(--coral), var(--orange) 45%, var(--amber));
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(900px 500px at 10% -10%, rgba(255,122,26,.22), transparent 60%),
+                radial-gradient(700px 400px at 100% 0%, rgba(255,77,94,.12), transparent 60%), var(--bg);
+    min-height: 100vh;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 48px 20px 64px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+  .logo i { width: 34px; height: 34px; border-radius: 9px; background: var(--orange); display: grid; place-items: center; }
+  .logo i::before { content: ""; border-left: 12px solid #fff; border-top: 8px solid transparent; border-bottom: 8px solid transparent; margin-left: 3px; }
+  h1 { font-size: clamp(30px, 6vw, 48px); line-height: 1.1; margin: 28px 0 12px; letter-spacing: -.02em; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 680px; margin: 0; }
+  h2 { font-size: 22px; margin: 48px 0 16px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; counter-reset: s; padding: 0; list-style: none; }
+  .steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; position: relative; }
+  .steps li::before {
+    counter-increment: s; content: counter(s); position: absolute; top: 16px; right: 16px; width: 28px; height: 28px;
+    border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #1a0f06; background: var(--grad);
+  }
+  .steps .ico { font-size: 28px; }
+  .steps b { display: block; margin: 6px 0 4px; font-size: 17px; }
+  .steps p { margin: 0; color: var(--muted); font-size: 15px; }
+  .cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .case { border-left: 3px solid var(--orange); background: var(--panel); border-radius: 0 12px 12px 0; padding: 14px 16px; }
+  .case b { color: var(--amber); }
+  .try { background: linear-gradient(135deg, rgba(255,122,26,.16), rgba(255,77,94,.08)); border: 1px solid rgba(255,122,26,.35); border-radius: 16px; padding: 6px 22px; }
+  .try ol { padding-left: 20px; }
+  .try li { margin: 8px 0; }
+  code, kbd { font-family: ui-monospace, monospace; background: rgba(255,255,255,.07); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; }
+  dt { font-weight: 700; color: var(--amber); }
+  dd { margin: 0; color: var(--muted); }
+  footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 18px; }
+  @media (max-width: 560px) { dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><i></i> StreamIA</div>
+  <h1>Un YouTube propio que <span>entiende lo que se dice</span> en tus vídeos.</h1>
+  <p class="lead">Subes un vídeo y StreamIA lo prepara para verlo como en una plataforma de <em>streaming</em>, le pone subtítulos automáticos, lo divide en capítulos y te deja buscar cualquier palabra para saltar al momento exacto en que se dice.</p>
+
+  <h2>Qué hace con cada vídeo</h2>
+  <ol class="steps">
+    <li><div class="ico">📦</div><b>Lo comprime</b><p>Crea tres versiones (360p, 720p y 1080p) que ocupan mucho menos que el original y las trocea en fragmentos de 4 segundos.</p></li>
+    <li><div class="ico">📶</div><b>Se adapta a tu conexión</b><p>Mientras lo ves, el reproductor pide fragmento a fragmento la mejor calidad que aguanta tu red. Si va lenta, baja la calidad en vez de pararse.</p></li>
+    <li><div class="ico">🎙️</div><b>Lo transcribe</b><p>Una IA (Whisper), que funciona en tu ordenador y es gratis, escucha el audio, lo pasa a texto y crea los subtítulos.</p></li>
+    <li><div class="ico">🔎</div><b>Lo hace buscable</b><p>Divide el vídeo en capítulos con título y te deja buscar palabras: pulsas un resultado y salta a ese segundo.</p></li>
+  </ol>
+
+  <h2>Para qué sirve</h2>
+  <div class="cases">
+    <div class="case"><b>Una clase grabada de 1 hora.</b> Buscas «transformada de Fourier» y vas directo al minuto en que el profesor la explica.</div>
+    <div class="case"><b>Una charla o un pódcast.</b> Los capítulos y el resumen te dicen de qué va cada parte antes de verla.</div>
+    <div class="case"><b>Mala conexión.</b> El vídeo baja de calidad y sigue reproduciéndose. Con «Simular red» puedes ver cómo pasa en directo.</div>
+  </div>
+
+  <h2>Cómo probarlo</h2>
+  <div class="try">
+    <ol>
+      <li>Instala <strong>Python 3.10 o superior</strong> (python.org). No hace falta nada más.</li>
+      <li>En la carpeta del proyecto, haz doble clic en <code>run.bat</code> (en Windows) o ejecuta <code>./run.sh</code> (en Linux o macOS). La primera vez tarda unos minutos.</li>
+      <li>Se abre el navegador. Arrastra un vídeo con alguien hablando y espera a que ponga <strong>Listo</strong>.</li>
+      <li>Ábrelo y prueba lo siguiente:
+        <ul>
+          <li>Pasa el ratón por la línea de tiempo para ver una miniatura de cada momento.</li>
+          <li>Busca una palabra en el panel derecho y pulsa un resultado para saltar a ese segundo.</li>
+          <li>Pon «Simular red: 1,1 Mb/s» y mira la gráfica: la calidad baja sin que el vídeo se pare.</li>
+        </ul>
+      </li>
+    </ol>
+  </div>
+
+  <h2>Palabras que salen en la app</h2>
+  <dl>
+    <dt>HLS</dt><dd>Forma de enviar vídeo por Internet en trocitos, con varias calidades a elegir. La usan Apple, Twitch y muchas plataformas.</dd>
+    <dt>Bitrate</dt><dd>Cuántos datos por segundo necesita el vídeo. A más bitrate, más calidad y más megas.</dd>
+    <dt>Búfer</dt><dd>Los segundos de vídeo que ya están descargados por delante. Mientras quede búfer, el vídeo no se corta.</dd>
+    <dt>Whisper</dt><dd>Modelo de inteligencia artificial que convierte voz en texto.</dd>
+    <dt>Capítulos</dt><dd>Partes del vídeo según el tema. Se generan en local o, si hay una clave de API, con la IA Claude, que además escribe un resumen.</dd>
+  </dl>
+
+  <footer>StreamIA · Proyecto de prácticas de Multimedia · Grado en Ingeniería Informática, ESI Ciudad Real (UCLM) · Grupo 10 · Curso 2026-27</footer>
+</main>
+</body>
+</html>

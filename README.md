@@ -20,6 +20,8 @@ También muestra una tabla de compresión (tamaño y bitrate de cada calidad fre
 
 Los vídeos se pueden subir desde el ordenador o descargar por URL: un enlace directo a un fichero o una página de vídeo (YouTube, Vimeo…), que se descarga con **yt-dlp**.
 
+> ¿No sabes qué hace? Abre [docs/como-funciona.html](docs/como-funciona.html): una explicación corta para quien no conoce el proyecto.
+
 ## Instalación y ejecución
 
 Solo hace falta **Python 3.10 o superior** ([python.org](https://www.python.org/downloads/)). ffmpeg y Whisper se instalan solos con las dependencias.

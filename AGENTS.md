@@ -55,12 +55,14 @@ Es **distinto del trabajo teórico** (el ensayo sobre Opus, en otro repositorio)
 - [x] Repositorio y estructura.
 - [x] Aplicación base: subida/descarga, compresión HLS, reproductor, subtítulos, capítulos, búsqueda (Manuel). Probada de extremo a extremo con un vídeo de prueba.
 - [x] Extras para la demo (Arturo): simulación de red con gráfica del ancho de banda y registro de cambios de calidad, búfer corto para que el ABR reaccione en directo, descarga de páginas de vídeo (YouTube…) con yt-dlp. Probado en tiempo real: a 1,1 Mb/s baja de 1080p a 360p sin cortes.
-- [ ] Probar con el vídeo de la demo y pulir la interfaz.
-- [ ] Probar la instalación desde cero en el PC de Arturo (`run.bat`).
-- [x] Borrador completo de la memoria en `memoria/` (LaTeX; se compila con GitHub Actions o con MiKTeX: `pdflatex`, `bibtex`, `pdflatex` ×2).
-- [ ] Memoria: tabla de resultados con el vídeo de la demo y capturas de pantalla (`memoria/img/captura-biblioteca.png`, `captura-reproductor.png`). Revisar entre los dos y que no pase de 12 páginas.
-- [ ] ZIP de entrega (4 dic).
-- [ ] Diapositivas y ensayo de la demo (9–16 dic).
+- [x] Interfaz final (2/12): diseño de Arturo (barra lateral, comparador, paleta de comandos, modo cine, espectro) + línea de tiempo de Manuel (forma de onda, miniaturas, marcas de búsqueda). **Color principal: naranja** (decisión de Manuel; no cambiarlo).
+- [x] Probada con vídeos reales (un short vertical en español): compresión, transcripción, capítulos y búsqueda.
+- [x] Memoria completa en `memoria/` (12 páginas, sin `\pendiente`, capturas de la versión naranja). Se compila con GitHub Actions o con MiKTeX: `pdflatex`, `bibtex`, `pdflatex` ×2.
+- [x] Explicación para no iniciados en `docs/como-funciona.html`.
+- [x] ZIP de entrega preparado en local (no se sube al repo).
+- [ ] Hacer público el repositorio antes de entregar (el profesor recibe el enlace).
+- [ ] Subir el ZIP a Campus Virtual (4 dic, solo uno de los dos).
+- [ ] Diapositivas y ensayo de la demo (9–16 dic, máx. 15 min).
 
 ## 6. Reparto de ficheros (para evitar conflictos)
 
