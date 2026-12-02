@@ -11,6 +11,7 @@ media/
 
 # Entrega: contiene datos personales, NO se sube al repo
 integrantes.txt
+enlace-repositorio.txt
 *.zip
 
 # Enunciado del profesor
