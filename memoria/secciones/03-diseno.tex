@@ -16,6 +16,7 @@ Servidor & Python 3 + FastAPI~\cite{fastapi} & Ecosistema de IA y multimedia en 
 Codificación & ffmpeg~\cite{ffmpeg} (\texttt{imageio-ffmpeg}) & Estándar de facto; el paquete incluye el ejecutable, así que no hay que instalarlo aparte. \\
 Transcripción & faster-whisper~\cite{fasterwhisper} & Whisper reimplementado sobre CTranslate2: hasta 4 veces más rápido en CPU y con menos memoria. \\
 Capítulos & API de Anthropic (Claude) & Salidas estructuradas en JSON garantizadas por un esquema~\cite{anthropic-structured}. Opcional. \\
+Descarga & yt-dlp~\cite{ytdlp} & Extrae el vídeo de cientos de sitios (YouTube, Vimeo\ldots); une vídeo y audio con el mismo ffmpeg. \\
 Reproductor & hls.js~\cite{hlsjs} & Reproduce HLS en navegadores sin soporte nativo mediante Media Source Extensions. \\
 Interfaz & HTML, CSS y JavaScript & Sin compilación ni dependencias: la carpeta \texttt{web/} se sirve tal cual. \\
 \bottomrule
@@ -52,33 +53,54 @@ El procesado de un vídeo dura de segundos a minutos, de modo que no puede hacer
 
 \paragraph{Segmentos y fotogramas clave.} Para que el reproductor pueda cambiar de calidad entre dos segmentos, todos tienen que empezar por un fotograma clave y los cortes deben coincidir en todas las versiones. Por eso se fuerza un fotograma clave cada 2~s (\texttt{-force\_key\_frames}) y se desactivan los fotogramas clave por cambio de escena (\texttt{-sc\_threshold 0}). Así el GOP es fijo e igual en las tres calidades, y los segmentos de 4~s quedan alineados. Segmentos más cortos permiten reaccionar antes a los cambios de red, pero aumentan el número de peticiones y la sobrecarga de cabeceras; 4~s es un término medio habitual. Las tres versiones se codifican en una sola ejecución de ffmpeg: el vídeo se decodifica una vez y se divide con el filtro \texttt{split}.
 
-\paragraph{Resultados.} La tabla~\ref{tab:resultados} muestra los datos de compresión del vídeo de prueba, tal como los presenta la propia aplicación.
+\paragraph{Resultados.} La tabla~\ref{tab:resultados} muestra los datos de compresión de un vídeo de prueba de 72~s en 1080p a 30~fps (patrón de color en movimiento con narración en español), tal como los presenta la propia aplicación. El \textit{bitrate} real queda entre un 1 y un 4\,\% por encima del objetivo, porque incluye las cabeceras del contenedor MPEG-TS, y la versión de 1080p ocupa poco más de la mitad que el original con la misma resolución. En un portátil sin GPU, la compresión de las tres calidades tardó 149~s y la transcripción 120~s, en torno a dos veces la duración del vídeo cada una.
 
 \begin{table}[ht]
 \centering
 \small
-\pendiente{rellenar con los datos del vídeo de la demo}
-\caption{Compresión del vídeo de prueba.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Versión} & \textbf{Resolución} & \textbf{Objetivo} & \textbf{Real} & \textbf{Tamaño} & \textbf{\% original} \\
+\midrule
+Original (H.264 + AAC) & 1920$\times$1080 & --- & 9,13 Mbit/s & 82,6 MB & 100\,\% \\
+1080p & 1920$\times$1080 & 5,16 Mbit/s & 5,24 Mbit/s & 47,4 MB & 57,3\,\% \\
+720p & 1280$\times$720 & 2,93 Mbit/s & 2,98 Mbit/s & 27,0 MB & 32,7\,\% \\
+360p & 640$\times$360 & 896 kbit/s & 931 kbit/s & 8,4 MB & 10,2\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Compresión del vídeo de prueba (19 segmentos de 4~s por versión).}
 \label{tab:resultados}
 \end{table}
 
-\paragraph{Reproducción adaptativa.} En el cliente, hls.js descarga la lista maestra, mide la velocidad a la que llegan los segmentos y calcula una media móvil exponencial del ancho de banda; con ella elige la calidad más alta que puede mantener sin vaciar el búfer. El usuario puede fijar una calidad a mano o volver al modo automático. La interfaz muestra la calidad actual, la estimación de ancho de banda, los segundos de búfer y un registro de cada cambio, lo que permite comprobar el comportamiento limitando la red desde las herramientas de desarrollo del navegador.
+\paragraph{Reproducción adaptativa.} En el cliente, hls.js descarga la lista maestra, mide la velocidad a la que llegan los segmentos y calcula una media móvil exponencial del ancho de banda; con ella elige la calidad más alta que puede mantener sin vaciar el búfer. El usuario puede fijar una calidad a mano o volver al modo automático. La interfaz muestra la calidad actual, la estimación de ancho de banda, los segundos de búfer, una gráfica de los últimos 90~s y un registro de cada cambio con su motivo.
+
+\paragraph{Simulador de red.} En local la red va a cientos de Mbit/s y el reproductor siempre elegiría 1080p, así que para observar la adaptación hace falta una red lenta. En lugar de depender de las herramientas de desarrollo del navegador, el servidor admite el parámetro \texttt{?kbps=N} en cada segmento y lo envía en bloques de 16~kB con una pausa calculada para no superar esa velocidad; el cliente lo añade a cada petición mediante el gancho \texttt{xhrSetup} de hls.js. Así el limitador forma parte de la aplicación y funciona igual en cualquier navegador.
+
+\paragraph{Tamaño del búfer.} Con la configuración por defecto, hls.js descargó los 72~s del vídeo de prueba en menos de 2~s y después dejó de pedir segmentos, de modo que limitar la red a mitad del vídeo no tenía ningún efecto visible. Se redujo el búfer objetivo a 12~s (20~s como máximo), como hacen las plataformas comerciales: el reproductor sigue pidiendo segmentos durante la reproducción y reacciona a los cambios de red, a costa de algo más de riesgo de vaciar el búfer.
+
+\paragraph{Comprobación.} Con el vídeo de prueba en 1080p, se limitó la red a 1,1~Mbit/s a los 12~s de reproducción. El reproductor consumió primero el búfer acumulado y, a los 28~s del vídeo, al estimar 1,03~Mbit/s, bajó a 360p (968~kbit/s anunciados); el búfer no llegó a vaciarse y el vídeo no se detuvo. Con un límite de 0,7~Mbit/s, inferior a la calidad más baja de la escalera, el búfer bajó a menos de 1~s y se perdieron fotogramas: la escalera debe incluir siempre una calidad por debajo de la peor conexión prevista.
 
 \subsection{Transcripción y subtítulos}
 
 Se usa Whisper porque es multilingüe, robusto frente al ruido y puede ejecutarse en local sin coste~\cite{radford2023whisper}. Con faster-whisper, el modelo \texttt{small} cuantizado a enteros de 8 bits ofrece buena precisión en español y transcribe más rápido que el tiempo real en un portátil. El modelo se puede cambiar en la configuración (\texttt{tiny}, \texttt{base}, \texttt{medium}\ldots) según el equipo. Se activa el filtro de detección de voz (VAD) para saltar los silencios, donde Whisper tiende a inventar texto.
 
-Se piden \textbf{tiempos por palabra}. Los segmentos de Whisper pueden durar hasta 30~s, demasiado para un subtítulo, así que las palabras se reagrupan en subtítulos de 84 caracteres como máximo, repartidos en dos líneas, de 6~s como máximo y cortando también en los finales de frase y las pausas de más de 1~s. Los subtítulos se guardan en WebVTT y se cargan con un elemento \texttt{<track>}. Se descartó incluirlos como pista de subtítulos dentro del HLS porque exige segmentarlos y sincronizar sus marcas de tiempo con las del vídeo, sin ventaja para un vídeo bajo demanda.
+Se piden \textbf{tiempos por palabra}. Los segmentos de Whisper pueden durar hasta 30~s, demasiado para un subtítulo, así que las palabras se reagrupan en subtítulos de 84 caracteres como máximo, repartidos en dos líneas, de 6~s como máximo y cortando también en los finales de frase y las pausas de más de 1~s. Los subtítulos se guardan en WebVTT y se cargan con un elemento \texttt{<track>}. Se descartó incluirlos como pista de subtítulos dentro del HLS porque exige segmentarlos y sincronizar sus marcas de tiempo con las del vídeo, sin ventaja para un vídeo bajo demanda. Los mismos tiempos permiten resaltar en la transcripción la palabra que suena en cada momento; como el evento \texttt{timeupdate} del vídeo solo llega unas cuatro veces por segundo, durante la reproducción el resaltado se actualiza en cada fotograma con \texttt{requestAnimationFrame}.
 
 \subsection{Capítulos}
 
 \paragraph{Con Claude.} Si hay clave de API, se envía a Claude la transcripción con la marca de tiempo de cada frase y se le pide que divida el vídeo por cambios de tema, con títulos cortos y un resumen de dos o tres frases. La respuesta se restringe con un esquema JSON (\textit{structured outputs}), de modo que siempre llega en un formato válido. Después se ordenan los capítulos, se descartan los que empiezan a menos de 10~s del anterior y se fuerza que el primero empiece en 0. Si la petición falla (sin conexión, clave no válida o sin saldo), se pasa automáticamente al método local.
 
-\paragraph{Método local.} Sin IA externa, se fija un número de capítulos proporcional a la duración (uno por minuto, hasta 10) y, alrededor de cada punto de corte ideal, se elige la \textbf{pausa más larga} entre frases, ya que los cambios de tema suelen coincidir con silencios. Cada capítulo se titula con sus tres palabras más representativas según TF-IDF~\cite{salton1988}: palabras frecuentes en ese capítulo y poco frecuentes en los demás, tras eliminar palabras vacías. Los títulos son menos naturales que los de Claude, pero el método es gratuito, inmediato y funciona sin conexión.
+\paragraph{Método local.} Sin IA externa, se fija un número de capítulos proporcional a la duración (uno cada 50~s aproximadamente, hasta 10; los vídeos de menos de 40~s no se dividen) y, alrededor de cada punto de corte ideal, se elige la \textbf{pausa más larga} entre frases, ya que los cambios de tema suelen coincidir con silencios. Cada capítulo se titula con sus tres palabras más representativas según TF-IDF~\cite{salton1988}: palabras frecuentes en ese capítulo y poco frecuentes en los demás, tras eliminar palabras vacías. Se usa una IDF suavizada, que casi anula las palabras presentes en todos los capítulos (en el vídeo de prueba, \enquote{vídeo}), y se da algo de ventaja a las palabras largas, que suelen ser sustantivos con contenido. Así, el vídeo de prueba queda dividido en \enquote{Fotogramas, compresión y redundancia} y \enquote{Reconocimiento, reproductor y automáticos}.
+
+El resumen se obtiene por \textbf{extracción}: cada palabra con contenido puntúa según su frecuencia en todo el vídeo, cada frase puntúa por la suma de sus palabras distintas dividida por la raíz de su longitud (para no premiar sin más las frases largas) y se toman las dos o tres mejores en su orden original. Los títulos y el resumen son menos naturales que los de Claude, pero el método es gratuito, inmediato y funciona sin conexión.
 
 \subsection{Búsqueda}
 
 La búsqueda recorre la transcripción sin distinguir mayúsculas ni tildes: se normaliza el texto quitando los diacríticos carácter a carácter, lo que conserva la longitud y permite resaltar las coincidencias sobre el texto original. Con varias palabras se exige que aparezcan todas en la misma frase. Gracias a los tiempos por palabra, el resultado salta al instante en que se pronuncia la palabra buscada y no al inicio de la frase.
+
+\subsection{Descarga de vídeos}
+
+Un enlace directo a un fichero se descarga en bloques, informando del progreso. Si el servidor responde con una página web, la descarga pasa a yt-dlp~\cite{ytdlp}, que sabe extraer el vídeo de cientos de sitios. Plataformas como YouTube sirven el vídeo y el audio por separado (DASH), así que se pide la mejor pista de vídeo H.264 de hasta 1080p y la mejor de audio, y yt-dlp las une con el mismo ffmpeg que usa la aplicación, sin instalar nada más. Si el usuario no da un título, se toma el de la página.
 
 \subsection{Empaquetado}
 

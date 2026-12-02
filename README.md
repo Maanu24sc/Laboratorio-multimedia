@@ -16,7 +16,9 @@ StreamIA es una aplicación web para subir vídeos y verlos como en una platafor
 4. Divide el vídeo en **capítulos** con título, y escribe un resumen si se usa Claude.
 5. Permite **buscar lo que se dice**, en un vídeo o en toda la biblioteca, y saltar al instante exacto.
 
-También muestra una tabla de compresión (tamaño y bitrate de cada calidad frente al original) y un registro de los cambios de calidad.
+También muestra una tabla de compresión (tamaño y bitrate de cada calidad frente al original), una gráfica en directo del ancho de banda y un registro de los cambios de calidad. Con **Simular red** se limita la velocidad a la que llegan los segmentos (fibra, 4G, 3G…) para ver cómo el reproductor baja o sube de calidad sin cortar el vídeo.
+
+Los vídeos se pueden subir desde el ordenador o descargar por URL: un enlace directo a un fichero o una página de vídeo (YouTube, Vimeo…), que se descarga con **yt-dlp**.
 
 ## Instalación y ejecución
 
@@ -45,7 +47,7 @@ app/                 Servidor (Python, FastAPI)
   transcribe.py      Transcripción con Whisper y subtítulos WebVTT
   chapters.py        Capítulos (Claude o método local)
   search.py          Búsqueda en la transcripción
-web/                 Cliente (HTML, CSS y JavaScript; hls.js en vendor/)
+web/                 Cliente (HTML, CSS y JavaScript; hls.js y las tipografías Inter, Space Grotesk y JetBrains Mono —licencia OFL— en vendor/)
 media/               Vídeos procesados (no se sube al repo)
 run.bat / run.sh     Arranque con un clic
 ```
@@ -56,13 +58,14 @@ run.bat / run.sh     Arranque con un clic
 |---|---|---|
 | `GET` | `/api/videos` | Lista la biblioteca con el estado de cada vídeo |
 | `POST` | `/api/videos` | Sube un vídeo (multipart) y lo pone en cola |
-| `POST` | `/api/videos/url` | Descarga un vídeo desde una URL |
+| `POST` | `/api/videos/url` | Descarga un vídeo desde una URL (enlace directo o página, con yt-dlp) |
 | `GET` | `/api/videos/{id}` | Estado, calidades, capítulos y resumen de un vídeo |
 | `DELETE` | `/api/videos/{id}` | Borra un vídeo |
 | `GET` | `/api/videos/{id}/transcript` | Transcripción con tiempos por palabra |
 | `GET` | `/api/videos/{id}/search?q=` | Busca dentro de un vídeo |
 | `GET` | `/api/search?q=` | Busca en toda la biblioteca |
 | `GET` | `/media/{id}/hls/master.m3u8` | Lista maestra HLS (la consume el reproductor) |
+| `GET` | `/media/{id}/hls/{calidad}/seg_NNN.ts?kbps=N` | Segmento de vídeo; con `kbps` se envía a esa velocidad (red simulada) |
 
 La documentación interactiva de la API está en <http://localhost:8000/docs>.
 

@@ -1,15 +1,15 @@
 \section{Descripción general}
 \label{sec:descripcion}
 
-\app{} es una aplicación web para publicar y ver vídeos como en una plataforma de \textit{streaming}, a la que se añaden funciones basadas en inteligencia artificial. El usuario sube un vídeo, o indica una URL desde la que descargarlo, y la aplicación lo procesa automáticamente en el servidor:
+\app{} es una aplicación web para publicar y ver vídeos como en una plataforma de \textit{streaming}, a la que se añaden funciones basadas en inteligencia artificial. El usuario sube un vídeo, o indica una URL desde la que descargarlo (un enlace directo a un fichero o una página de vídeo como YouTube), y la aplicación lo procesa automáticamente en el servidor:
 
 \begin{enumerate}
   \item \textbf{Compresión y empaquetado.} El vídeo se recodifica en varias calidades (360p, 720p y 1080p) con H.264 y AAC, y cada versión se trocea en segmentos de 4~segundos siguiendo el protocolo HLS (\textit{HTTP Live Streaming})~\cite{rfc8216}.
   \item \textbf{Transcripción.} El modelo de reconocimiento de voz Whisper~\cite{radford2023whisper} convierte el audio en texto, con la marca de tiempo de cada palabra. A partir de él se generan los subtítulos en formato WebVTT~\cite{webvtt}.
-  \item \textbf{Capítulos y resumen.} La transcripción se divide en capítulos con título. Si se configura una clave de la API de Anthropic, los capítulos y un resumen del vídeo los redacta el modelo de lenguaje Claude~\cite{anthropic-structured}; si no, se usa un método local propio.
+  \item \textbf{Capítulos y resumen.} La transcripción se divide en capítulos con título. Si se configura una clave de la API de Anthropic, los capítulos y un resumen del vídeo los redacta el modelo de lenguaje Claude~\cite{anthropic-structured}; si no, un método local propio genera los capítulos y un resumen extractivo sin conexión.
 \end{enumerate}
 
-En el navegador, el reproductor descarga el vídeo segmento a segmento y elige en cada momento la calidad que permite la conexión (\textit{streaming} adaptativo). Junto al vídeo se muestran los capítulos, la transcripción sincronizada y un buscador: al escribir una palabra aparecen los instantes en que se pronuncia y, al pulsar uno, el vídeo salta a ese punto. La búsqueda también funciona sobre toda la biblioteca a la vez. Por último, la aplicación enseña los datos de compresión de cada calidad y un registro de los cambios de calidad, de forma que lo visto en la asignatura se puede observar en directo.
+En el navegador, el reproductor descarga el vídeo segmento a segmento y elige en cada momento la calidad que permite la conexión (\textit{streaming} adaptativo). Junto al vídeo se muestran los capítulos, la transcripción sincronizada y un buscador: al escribir una palabra aparecen los instantes en que se pronuncia y, al pulsar uno, el vídeo salta a ese punto. La búsqueda también funciona sobre toda la biblioteca a la vez. Por último, la aplicación enseña los datos de compresión de cada calidad, una gráfica en directo del ancho de banda frente a la calidad elegida y un registro razonado de cada cambio de calidad. Un \textbf{simulador de red} integrado limita la velocidad a la que el servidor entrega los segmentos (fibra, 4G, 3G\ldots), de forma que el \textit{streaming} adaptativo visto en la asignatura se puede provocar y observar en directo.
 
 La figura~\ref{fig:arquitectura} resume la arquitectura. Es una aplicación cliente-servidor: el servidor, escrito en Python, ofrece una API REST propia y los ficheros HLS; el cliente es una página web que se ejecuta en cualquier navegador moderno.
 

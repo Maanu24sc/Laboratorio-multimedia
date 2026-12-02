@@ -20,4 +20,6 @@ La primera vez que se procesa un vídeo se descarga el modelo de Whisper (unos 4
   \item \texttt{HOST=0.0.0.0}: permite abrir la aplicación desde otro dispositivo de la red local en \texttt{http://<IP del equipo>:8000}.
 \end{itemize}
 
+\paragraph{Vídeos de YouTube.} La descarga desde YouTube usa yt-dlp, que para ese sitio necesita un intérprete de JavaScript como Deno (\url{https://deno.com}). Si no está instalado, el resto de la aplicación funciona igual y los enlaces directos a ficheros se descargan sin problema.
+
 \paragraph{Problemas frecuentes.} Si \texttt{run.bat} indica que no encuentra Python, hay que reinstalarlo marcando la opción de añadirlo al PATH. Si el puerto 8000 está ocupado, se puede cambiar con \texttt{PORT} en el \texttt{.env}.

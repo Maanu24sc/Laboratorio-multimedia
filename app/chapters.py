@@ -84,7 +84,8 @@ def _with_claude(segments, duration, title, language) -> dict:
 # ---------- Método local (sin IA externa) ----------
 
 def _local(segments: list[dict], duration: float) -> dict:
-    k = max(1, min(10, round(duration / 60)))  # un capítulo por minuto, aproximadamente
+    # Un capítulo cada 45-60 s aprox.; un vídeo de menos de 40 s no se divide
+    k = 1 if duration < 40 else max(2, min(10, round(duration / 50)))
     cuts = [0]  # índices de segmento donde empieza cada capítulo
     if k > 1 and len(segments) > k:
         step = duration / k
@@ -107,7 +108,36 @@ def _local(segments: list[dict], duration: float) -> dict:
     groups = [segments[a:b] for a, b in zip(cuts, cuts[1:] + [len(segments)])]
     titles = _keyword_titles(groups)
     starts = [(0.0 if n == 0 else g[0]["start"], titles[n]) for n, g in enumerate(groups)]
-    return {"summary": None, "chapters": _finish(starts, duration), "source": "local"}
+    return {"summary": _extractive_summary(segments), "chapters": _finish(starts, duration), "source": "local"}
+
+
+def _sentences(segments: list[dict]) -> list[str]:
+    """Une la transcripción y la parte en frases completas (Whisper a veces corta a mitad de frase)."""
+    text = " ".join(s["text"].strip() for s in segments)
+    return [f.strip() for f in re.split(r"(?<=[.!?])\s+", text) if f.strip()]
+
+
+def _extractive_summary(segments: list[dict], max_sentences: int = 3, max_chars: int = 420) -> str | None:
+    """Resumen extractivo: las frases con más palabras clave del vídeo, en su orden original.
+
+    Cada palabra con contenido puntúa según cuántas veces aparece en todo el vídeo; una frase
+    puntúa por la suma de sus palabras distintas, dividida por la raíz de su longitud para no
+    premiar las frases largas sin más.
+    """
+    sentences = [s for s in _sentences(segments) if len(s) >= 25]
+    if len(sentences) < 2:
+        return None
+    terms = lambda s: {n for n in map(_norm, re.findall(r"[\wáéíóúüñÁÉÍÓÚÜÑ]+", s))
+                       if len(n) > 3 and n not in _STOP and not n.isdigit()}
+    freq = Counter(t for s in sentences for t in terms(s))
+    score = lambda i: sum(freq[t] for t in terms(sentences[i])) / math.sqrt(len(sentences[i].split()))
+    chosen, total = [], 0
+    for i in sorted(range(len(sentences)), key=score, reverse=True):
+        if len(chosen) == max_sentences or total + len(sentences[i]) > max_chars and chosen:
+            continue
+        chosen.append(i)
+        total += len(sentences[i])
+    return " ".join(sentences[i] for i in sorted(chosen))
 
 
 _STOP = set("""
@@ -122,7 +152,7 @@ hola buenas bienvenidos bienvenidas momento tema temas parte forma manera tipo l
 ultimo ultima vamos hablar hablamos mucha muchas muchos ademas siempre nunca tambien cualquier dentro
 the and for that this with you are was were have has had not but they their them from what which when where
 who will would there here about into just like your our out can could should then than also very really yeah
-okay going know think thing things gonna want make
+okay going know think thing things gonna want make alright cool guys pretty much well right said these those
 """.split())
 
 
@@ -144,9 +174,15 @@ def _keyword_titles(groups: list[list[dict]]) -> list[str]:
         counts.append(c)
     titles = []
     for i, c in enumerate(counts):
-        # TF-IDF sencillo: palabras frecuentes en este capítulo y poco en los demás.
+        # TF-IDF: palabras frecuentes en este capítulo y poco en los demás. La IDF suavizada
+        # casi anula las que salen en todos los capítulos («vídeo»), y las palabras largas
+        # tienen algo de ventaja porque suelen ser sustantivos con contenido («compresión»)
+        # y no verbos comunes («divide»).
         df = lambda w: sum(1 for other in counts if w in other)
-        scored = sorted(c, key=lambda w: c[w] * math.log(1 + len(counts) / df(w)), reverse=True)
+        n = len(counts)
+        weight = lambda w: ((1 + math.log(c[w])) * math.log((n + 1) / (df(w) + 0.5))
+                            * (1 + min(len(w), 12) / 12))
+        scored = sorted(c, key=weight, reverse=True)
         top = [display[w] for w in scored[:3]]
         if not top:
             titles.append(f"Parte {i + 1}")

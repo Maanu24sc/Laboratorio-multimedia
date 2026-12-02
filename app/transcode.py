@@ -140,6 +140,39 @@ def _resolution(segment: Path) -> str | None:
         return None
 
 
+def waveform(src: Path, dest: Path) -> bool:
+    """Imagen de la forma de onda del audio (fondo transparente) para la línea de tiempo."""
+    r = subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-filter_complex",
+         "aformat=channel_layouts=mono,showwavespic=s=1800x140:colors=white:scale=sqrt",
+         "-frames:v", "1", str(dest)],
+        check=False, creationflags=_NO_WINDOW,
+    )
+    return r.returncode == 0 and dest.exists()
+
+
+SPRITE_COLS = 10
+SPRITE_MAX = 100  # miniaturas como máximo (rejilla de 10x10)
+
+
+def sprite(src: Path, dest: Path, duration: float) -> dict | None:
+    """Rejilla de miniaturas a intervalos regulares: es la vista previa al pasar el ratón por la línea de tiempo."""
+    if not duration:
+        return None
+    interval = max(1.0, duration / SPRITE_MAX)
+    count = min(SPRITE_MAX, int(duration // interval) + 1)
+    rows = -(-count // SPRITE_COLS)
+    r = subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-an", "-vf",
+         f"fps=1/{interval:.4f},scale=192:-2,tile={SPRITE_COLS}x{rows}", "-frames:v", "1", "-q:v", "5",
+         str(dest)],
+        check=False, creationflags=_NO_WINDOW,
+    )
+    if r.returncode != 0 or not dest.exists():
+        return None
+    return {"interval": round(interval, 3), "count": count, "cols": SPRITE_COLS, "rows": rows}
+
+
 def thumbnail(src: Path, dest: Path, duration: float) -> None:
     t = min(3.0, duration / 3) if duration else 0
     subprocess.run(
