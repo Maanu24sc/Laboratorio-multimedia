@@ -1,0 +1,405 @@
+% =====================================================================
+%  Presentación del proyecto de prácticas de Multimedia (máx. 15 minutos)
+%  Grupo 10 - StreamIA
+%  Compilar: pdflatex presentacion.tex (dos veces)
+%  El guion de la exposición está en guion.md
+%
+%  Misma plantilla que la del trabajo teórico, con la paleta naranja de la
+%  aplicación. Tres tipos de diapositiva para que no sean todas iguales:
+%   - claras, con franja lateral y onda junto al título;
+%   - oscuras, con una onda de audio abajo;
+%   - de panel, con media diapositiva de color a la izquierda.
+%  Cada parte tiene su color de acento (\parte).
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[sfdefault]{FiraSans}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{graphicx}
+\usepackage{fontawesome5}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta,calc,shadows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, /pgf/number format/use comma}
+\graphicspath{{../memoria/img/}}
+
+% --- Colores ---------------------------------------------------------
+\definecolor{naranja}{HTML}{E8620C}
+\definecolor{ambar}{HTML}{E09A00}
+\definecolor{cian}{HTML}{1597B0}
+\definecolor{coral}{HTML}{E0434F}
+\definecolor{ok}{HTML}{27AE60}
+\definecolor{fondo}{HTML}{1A120C}
+\definecolor{fondoB}{HTML}{3A2414}
+\definecolor{tinta}{HTML}{2A2018}
+\definecolor{claro}{HTML}{FFB27A}
+\colorlet{acento}{naranja}
+
+% --- Plantilla propia ------------------------------------------------
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=1.1cm, text margin right=1cm}
+\setbeamercolor{normal text}{fg=tinta}
+\setbeamercolor{structure}{fg=acento}
+\setbeamercolor{alerted text}{fg=acento}
+\setbeamerfont{frametitle}{size=\LARGE, series=\bfseries}
+
+\newif\ifoscuro
+\newif\ifpanel
+\newcommand{\partenombre}{}
+\newcounter{parte}
+% \parte{color}{NOMBRE}: cambia de parte (color de acento y etiqueta)
+\newcommand{\parte}[2]{%
+  \stepcounter{parte}\colorlet{acento}{#1}%
+  \renewcommand{\partenombre}{0\theparte\ \textbullet\ #2}}
+
+% Onda de audio hecha con barras: \ondabarras{n.º de barras}{color}{opacidad}
+\newcommand{\ondabarras}[3]{%
+  \foreach \i in {0,...,#1} {
+    \pgfmathsetmacro{\h}{0.1+0.9*abs(sin(\i*23)*cos(\i*7))}
+    \fill[#2, opacity=#3, rounded corners=0.6pt] (0.25+\i*0.2,0.75-\h/2) rectangle ++(0.11,\h);
+  }}
+
+\setbeamertemplate{background canvas}{%
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \useasboundingbox (0,0) rectangle (16,9);
+    \ifoscuro
+      \shade[left color=fondo, right color=fondoB] (0,0) rectangle (16,9);
+      \ondabarras{77}{acento!75!white}{0.45}
+    \else
+      \fill[white] (0,0) rectangle (16,9);
+      \ifpanel
+        \shade[top color=acento, bottom color=acento!70!black] (0,0) rectangle (5.4,9);
+        \ondabarras{24}{white}{0.25}
+      \else
+        \fill[acento] (0,0) rectangle (0.16,9);
+      \fi
+      \foreach \a/\o/\f in {0.32/0.45/160, 0.22/0.3/230, 0.14/0.2/310}
+        \draw[acento, opacity=\o, line width=1.1pt, domain=10.2:15.6, samples=150, smooth]
+          plot (\x, {8.2+\a*sin(\x*\f)*sin((\x-10.2)*33)});
+    \fi
+  \end{tikzpicture}}
+
+\setbeamertemplate{frametitle}{%
+  \vskip0.2cm
+  {\scriptsize\bfseries\ifoscuro\color{acento!60!white}\else\color{acento}\fi\partenombre}\par\vskip0.08cm
+  {\usebeamerfont{frametitle}\ifoscuro\color{white}\else\color{tinta}\fi\insertframetitle}\par\vskip0.12cm
+  {\color{acento}\rule{1.4cm}{2.5pt}}\par}
+
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \useasboundingbox (0,0) rectangle (16,0.7);
+    \ifoscuro\else\ifpanel\else
+      \fill[gray!18] (0,0) rectangle (16,0.07);
+      \fill[acento] (0,0) rectangle ({16*\insertframenumber/\inserttotalframenumber},0.07);
+      \node[anchor=west, font=\tiny, text=gray] at (0.55,0.36) {StreamIA \textbullet\ Grupo 10};
+    \fi\fi
+    \node[circle, fill=acento, text=white, font=\tiny\bfseries, minimum size=0.48cm, inner sep=0]
+      at (15.35,0.38) {\insertframenumber};
+  \end{tikzpicture}}
+
+% --- Estilos TikZ ----------------------------------------------------
+\tikzset{
+  tarjeta/.style={fill=white, draw=acento!25, rounded corners=5pt,
+    drop shadow={opacity=0.18, shadow xshift=0.6pt, shadow yshift=-0.9pt}},
+  circ/.style={circle, fill=#1!14, text=#1, minimum size=1.15cm, font=\Large},
+  caja/.style={draw=#1, very thick, rounded corners, minimum height=1.05cm, align=center, font=\small,
+    fill=#1!12, drop shadow={opacity=0.15}},
+  flecha/.style={-{Stealth[length=2.5mm]}, thick},
+  paso/.style={circle, fill=#1, text=white, minimum size=1.9cm, font=\fontsize{26}{26}\selectfont},
+  seg/.style={draw=white, line width=1pt, minimum width=1.05cm, minimum height=0.55cm, rounded corners=2pt, fill=#1}}
+
+% Icono en un círculo con texto corto debajo: \icono[color]{icono}{texto}{ancho}
+\newcommand{\icono}[4][acento]{%
+  \begin{minipage}[t]{#4}\centering
+    \tikz\node[circ=#1]{#2};\\[0.3em]
+    {\small #3}
+  \end{minipage}}
+% Tarjeta con una cifra grande: \cifra{num}{etiqueta}{ancho}
+\newcommand{\cifra}[3]{%
+  \begin{tikzpicture}
+    \node[tarjeta, text width=\dimexpr#3-14pt\relax, align=center, inner sep=7pt,
+          minimum height=1.9cm] (c)
+      {{\LARGE\bfseries\color{acento}#1}\\[0.25em]{\footnotesize #2}};
+    \draw[acento, line width=3pt] ([xshift=6pt]c.north west) -- ([xshift=-6pt]c.north east);
+  \end{tikzpicture}}
+% Texto del panel izquierdo: \textopanel{título}{contenido}
+\newcommand{\textopanel}[2]{%
+  \node[anchor=north west, font=\scriptsize\bfseries, text=white!75]
+    at ($(current page.south west)+(0.8,8.2)$) {\partenombre};
+  \node[anchor=north west, text width=4.3cm, align=left, font=\fontsize{19}{23}\selectfont\bfseries, text=white]
+    at ($(current page.south west)+(0.75,7.75)$) {\hyphenpenalty=10000\relax #1};
+  \node[anchor=north west, text width=4.2cm, text=white, align=left]
+    at ($(current page.south west)+(0.8,5.4)$) {#2};}
+
+\begin{document}
+
+% =====================================================================
+%  1. PORTADA (oscura)
+% =====================================================================
+{\oscurotrue
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (o) at (current page.south west);
+    \node[anchor=west, font=\scriptsize\bfseries, text=claro]
+      at ($(o)+(1.1,7.9)$) {MULTIMEDIA \textbullet\ PROYECTO DE PRÁCTICAS \textbullet\ ESI CIUDAD REAL (UCLM)};
+    \node[anchor=west, align=left, text=white, font=\fontsize{44}{48}\selectfont\bfseries]
+      at ($(o)+(1.0,5.7)$) {Stream\textcolor{claro}{IA}};
+    \node[anchor=west, text=white!80, font=\Large, align=left]
+      at ($(o)+(1.05,4.15)$) {Un YouTube propio que\\entiende lo que se dice};
+    \node[anchor=west, text=white!60, font=\small, align=left]
+      at ($(o)+(1.05,2.6)$) {Arturo Domenech Castellanos \textbullet\ Manuel Sánchez Cabrerizo\\Grupo 10 \textbullet\ Curso 2026-27};
+    % Logo: botón de reproducción con anillos
+    \begin{scope}[shift={($(o)+(12.3,5.3)$)}]
+      \foreach \r/\op in {2.2/0.12, 1.75/0.22, 1.3/0.9} \fill[naranja, opacity=\op] (0,0) circle (\r);
+      \fill[white] (-0.38,0.62) -- (-0.38,-0.62) -- (0.62,0) -- cycle;
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}}
+
+% =====================================================================
+\parte{naranja}{LA IDEA}
+% =====================================================================
+
+% 2. El problema (panel)
+{\paneltrue
+\begin{frame}
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (o) at (current page.south west);
+    \textopanel{El problema}{%
+      {\fontsize{40}{42}\selectfont\bfseries 1 h}\\[0.3em]
+      {\large de clase grabada}\\[0.6em]
+      {\small\color{white!85} ¿En qué minuto\\explica Fourier?}}
+    \foreach \y/\col/\ic/\tit/\txt in {
+        6.9/coral/\faHdd/Pesa mucho/{varios GB en máxima calidad},
+        5.1/ambar/\faWifi/La red cambia/{con mala conexión, el vídeo se corta},
+        3.3/cian/\faSearch/No se puede buscar/{hay que ir pasándolo a ojo}} {
+      \node[circ=\col] at ($(o)+(6.6,\y)$) {\ic};
+      \node[anchor=west, font=\large\bfseries] at ($(o)+(7.5,\y+0.22)$) {\tit};
+      \node[anchor=west, font=\small, text=gray!80!black] at ($(o)+(7.5,\y-0.28)$) {\txt};
+    }
+    \node[anchor=west, fill=fondo, text=white, rounded corners=5pt, inner sep=8pt, font=\large]
+      at ($(o)+(6.0,1.5)$) {\textcolor{claro}{\faArrowRight}\ \ Comprimir, adaptar \textbf{y entender} el vídeo};
+  \end{tikzpicture}
+\end{frame}}
+
+% ---------------------------------------------------------------------
+% 3. Qué hace (claro)
+\begin{frame}{Qué hace con cada vídeo}
+  \centering
+  \vspace{1.2em}
+  \begin{tikzpicture}
+    \foreach \x/\col/\ic/\tit/\txt [count=\n] in {
+        0/coral/\faIcon{compress-arrows-alt}/Comprime/{3 calidades},
+        3.6/ambar/\faIcon{tachometer-alt}/Se adapta/{a tu conexión},
+        7.2/cian/\faMicrophone/Transcribe/{subtítulos con IA},
+        10.8/naranja/\faSearch/Busca/{capítulos y palabras}} {
+      \node[paso=\col] (p\n) at (\x,0) {\ic};
+      \node[font=\large\bfseries, below=0.25cm of p\n] {\tit};
+      \node[font=\small, text=gray!80!black, below=0.75cm of p\n] {\txt};
+    }
+    \foreach \a/\b in {1/2, 2/3, 3/4} \draw[flecha, gray!60, line width=1.5pt] (p\a) -- (p\b);
+  \end{tikzpicture}
+
+  \vspace{1.6em}
+  \begin{tikzpicture}
+    \node[tarjeta, inner sep=9pt]
+      {\textcolor{naranja}{\faLaptop}\quad Todo en \textbf{tu ordenador}, gratis y sin conexión \textbullet\ solo hace falta \textbf{Python}};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\parte{cian}{CÓMO FUNCIONA}
+% =====================================================================
+
+% 4. Arquitectura (claro)
+\begin{frame}{Arquitectura}
+  \centering
+  \vspace{0.4em}
+  \begin{tikzpicture}
+    \node[caja=naranja, minimum width=2.5cm] (web) {\faGlobe\\Navegador\\[-1pt]\scriptsize hls.js};
+    \node[caja=cian, right=1.9cm of web, minimum width=2.3cm] (api) {\faServer\\API REST\\[-1pt]\scriptsize FastAPI};
+    \node[caja=gray, right=0.8cm of api, minimum width=1.9cm] (cola) {\faStream\\Cola};
+    \node[caja=coral, right=1.1cm of cola, yshift=1.3cm, minimum width=3cm] (ff) {\faFilm\ \textbf{ffmpeg}\\[-1pt]\scriptsize comprime a HLS};
+    \node[caja=ambar, right=1.1cm of cola, minimum width=3cm] (wh) {\faMicrophone\ \textbf{Whisper}\\[-1pt]\scriptsize transcribe};
+    \node[caja=naranja, right=1.1cm of cola, yshift=-1.3cm, minimum width=3cm] (cap) {\faList\ \textbf{Capítulos}\\[-1pt]\scriptsize Claude o local};
+    \draw[flecha] (web) -- node[above, font=\scriptsize]{subir, buscar} (api);
+    \draw[flecha] (api) -- (cola);
+    \foreach \d in {ff, wh, cap} \draw[flecha] (cola.east) -- (\d.west);
+    \draw[flecha, naranja, line width=1.4pt] (ff.north) |- ++(0,0.5) -| node[pos=0.25, above, font=\scriptsize, text=naranja]
+      {segmentos HLS + subtítulos por HTTP} (web.north);
+  \end{tikzpicture}
+
+\end{frame}
+
+% ---------------------------------------------------------------------
+% 5. Compresión (claro)
+\begin{frame}{Compresión: una escalera de calidades}
+  \begin{columns}[c]
+    \column{0.56\textwidth}\centering
+    \begin{tikzpicture}
+      \begin{axis}[xbar, width=7.6cm, height=5.2cm, xmin=0, xmax=100,
+          symbolic y coords={360p, 720p, 1080p, Original}, ytick={360p, 720p, 1080p, Original},
+          y tick label style={font=\small\bfseries}, x tick label style={font=\scriptsize},
+          xlabel={\small MB (vídeo de 72 s en 1080p)},
+          nodes near coords, nodes near coords style={font=\small\bfseries},
+          bar width=13pt, bar shift=0pt, axis lines*=left, enlarge y limits=0.18]
+        \addplot[fill=naranja!70, draw=naranja] coordinates {(8.4,360p) (27.0,720p) (47.4,1080p)};
+        \addplot[fill=gray!40, draw=gray] coordinates {(82.6,Original)};
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.44\textwidth}\centering
+    \cifra{H.264\,+\,AAC}{se ven en cualquier navegador}{4.6cm}\\[1em]
+    \cifra{$-$43\,\%}{en 1080p, con la misma resolución}{4.6cm}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% 6. Streaming adaptativo (oscura)
+{\oscurotrue
+\begin{frame}{Streaming adaptativo (HLS)}
+  \color{white}\centering
+  \vspace{0.2em}
+  \begin{tikzpicture}
+    \foreach \y/\q/\col in {1.3/1080p/coral, 0.45/720p/ambar, -0.4/360p/cian} {
+      \node[anchor=east, font=\small\bfseries] at (-0.75,\y) {\q};
+      \foreach \i in {0,...,8} \node[seg=\col!35!fondo] at (\i*1.2,\y) {};
+    }
+    % Camino que elige el reproductor
+    \foreach \i/\y/\col in {0/1.3/coral, 1/1.3/coral, 2/1.3/coral, 3/0.45/ambar, 4/-0.4/cian, 5/-0.4/cian, 6/0.45/ambar, 7/1.3/coral, 8/1.3/coral}
+      \node[seg=\col] (s\i) at (\i*1.2,\y) {};
+    \foreach \a [evaluate=\a as \b using int(\a+1)] in {0,...,7} \draw[white, thick] (s\a.center) -- (s\b.center);
+    \node[font=\small, text=claro] at (4.8,-1.3) {\faWifi\ la red empeora \hspace{2.2cm} \faWifi\ la red mejora};
+  \end{tikzpicture}
+
+  \vspace{1.2em}
+  {\Large Cada \textbf{4\,s} elige calidad\quad\textcolor{claro}{\faArrowRight}\quad \textbf{baja antes que parar}}
+\end{frame}}
+
+% ---------------------------------------------------------------------
+% 7. IA (panel)
+{\paneltrue
+\begin{frame}
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (o) at (current page.south west);
+    \textopanel{La IA}{%
+      {\fontsize{40}{42}\selectfont\faMicrophone}\\[0.5em]
+      {\large Whisper}\\[0.2em]
+      {\small\color{white!85} voz $\rightarrow$ texto, con el\\segundo de \textbf{cada palabra}}}
+    \foreach \y/\col/\ic/\tit/\txt in {
+        6.9/cian/\faClosedCaptioning/Subtítulos/{automáticos, en cualquier idioma},
+        5.1/ambar/\faSearch/Búsqueda/{saltas al segundo exacto de la palabra},
+        3.3/naranja/\faList/Capítulos y resumen/{Claude (IA) o método local sin conexión}} {
+      \node[circ=\col] at ($(o)+(6.6,\y)$) {\ic};
+      \node[anchor=west, font=\large\bfseries] at ($(o)+(7.5,\y+0.22)$) {\tit};
+      \node[anchor=west, font=\small, text=gray!80!black] at ($(o)+(7.5,\y-0.28)$) {\txt};
+    }
+    \node[anchor=west, fill=fondo, text=white, rounded corners=5pt, inner sep=8pt, font=\large]
+      at ($(o)+(6.0,1.5)$) {\textcolor{claro}{\faKey}\ \ El vídeo \textbf{no sale} de tu ordenador};
+  \end{tikzpicture}
+\end{frame}}
+
+% =====================================================================
+\parte{coral}{DEMO}
+% =====================================================================
+
+% 8. Demo (oscura)
+{\oscurotrue
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (o) at (current page.south west);
+    \node[circle, fill=acento, text=white, minimum size=2.3cm, font=\fontsize{40}{40}\selectfont]
+      at ($(o)+(3.4,4.9)$) {\faPlay};
+    \node[anchor=west, text=white, font=\fontsize{40}{44}\selectfont\bfseries] at ($(o)+(5.2,5.35)$) {Demo};
+    \node[anchor=west, text=white!70, font=\large] at ($(o)+(5.25,4.35)$) {en directo};
+    \foreach \y/\ic/\txt [count=\n] in {
+        7.1/\faUpload/Subir un vídeo,
+        5.9/\faSearch/Buscar una palabra,
+        4.7/\faWifi/Simular una red lenta,
+        3.5/\faColumns/Comparar calidades} {
+      \node[circle, draw=claro, text=claro, minimum size=0.75cm, font=\small\bfseries] at ($(o)+(9.9,\y)$) {\n};
+      \node[anchor=west, text=white, font=\large] at ($(o)+(10.5,\y)$) {\ic\ \ \txt};
+    }
+  \end{tikzpicture}
+\end{frame}}
+
+% ---------------------------------------------------------------------
+% 9. Reproductor (claro, captura)
+\begin{frame}{El reproductor}
+  \centering
+  \vspace{-0.6em}
+  \includegraphics[height=4.9cm]{captura-reproductor}\\[0.4em]
+  {\footnotesize \textcolor{acento}{\faWaveSquare} forma de onda \quad \textcolor{acento}{\faImage} miniatura \quad
+   \textcolor{acento}{\faMapMarker} búsqueda marcada \quad \textcolor{acento}{\faMicrophone} karaoke}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% 10. Red simulada (claro)
+\begin{frame}{Red lenta: baja de calidad sin cortarse}
+  \begin{columns}[c]
+    \column{0.6\textwidth}\centering
+    \includegraphics[height=5.3cm]{captura-streaming}
+    \column{0.4\textwidth}\centering
+    \cifra{1080p\,$\rightarrow$\,360p}{con la red a 1,1\,Mb/s}{4.6cm}\\[1em]
+    \cifra{0 cortes}{gasta primero el búfer (unos 15\,s)}{4.6cm}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\parte{ok}{CIERRE}
+% =====================================================================
+
+% 11. Enunciado cubierto (claro)
+\begin{frame}{Lo que pedía el enunciado}
+  \centering
+  \vspace{1.4em}
+  \icono[coral]{\faDownload}{\textbf{Descarga}\\URL y YouTube}{2.6cm}\hfill
+  \icono[cian]{\faIcon{exchange-alt}}{\textbf{Comunicación}\\API REST + HLS}{2.6cm}\hfill
+  \icono[naranja]{\faPlayCircle}{\textbf{Reproducción}\\adaptativa}{2.6cm}\hfill
+  \icono[ambar]{\faMousePointer}{\textbf{Interacción}\\buscar, capítulos}{2.6cm}\hfill
+  \icono[ok]{\faIcon{compress-arrows-alt}}{\textbf{Compresión}\\H.264 + AAC}{2.6cm}
+
+  \vspace{1.8em}
+  \begin{tikzpicture}
+    \node[tarjeta, draw=ok!50, inner sep=9pt]
+      {\textcolor{ok}{\faCheckCircle}\quad Empaquetada: \textbf{doble clic en \texttt{run.bat}} y listo};
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% 12. Conclusiones (panel)
+{\paneltrue
+\begin{frame}
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (o) at (current page.south west);
+    \textopanel{Conclusiones}{{\fontsize{50}{50}\selectfont\faFlagCheckered}}
+    \foreach \x/\y/\col/\ic/\tit/\txt in {
+        6.5/6.3/coral/\faIcon{compress-arrows-alt}/Compresión/{la teoría, medida},
+        11.4/6.3/cian/\faIcon{tachometer-alt}/Streaming/que no se corta,
+        6.5/3.4/ambar/\faBrain/IA útil/vídeo que se busca,
+        11.4/3.4/naranja/\faRocket/Futuro/{GPU, AV1, directo}} {
+      \node[circle, fill=\col, text=white, minimum size=1.5cm, font=\LARGE] at ($(o)+(\x,\y)$) {\ic};
+      \node[anchor=west, font=\large\bfseries] at ($(o)+(\x+1,\y+0.25)$) {\tit};
+      \node[anchor=west, font=\small, text=gray!80!black] at ($(o)+(\x+1,\y-0.3)$) {\txt};
+    }
+  \end{tikzpicture}
+\end{frame}}
+
+% ---------------------------------------------------------------------
+% 13. Preguntas (oscura)
+{\oscurotrue
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (o) at (current page.south west);
+    \node[circle, fill=acento, text=white, minimum size=2.4cm, font=\fontsize{44}{44}\selectfont]
+      at ($(o)+(8,6.4)$) {\faQuestion};
+    \node[text=white, font=\fontsize{30}{34}\selectfont\bfseries] at ($(o)+(8,4.45)$) {¿Preguntas?};
+    \node[text=white!70, font=\small] at ($(o)+(8,3.75)$) {Gracias por vuestra atención};
+    \node[text=white!55, font=\scriptsize] at ($(o)+(8,2.4)$)
+      {\faGithub\ github.com/Maanu24sc/Laboratorio-multimedia};
+  \end{tikzpicture}
+\end{frame}}
+
+\end{document}
