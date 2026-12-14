@@ -1,0 +1,123 @@
+% =====================================================================
+%  Chuleta para imprimir y llevar a la exposición del laboratorio
+%  Se genera una versión por persona:
+%    pdflatex chuleta-manuel.tex
+%    pdflatex chuleta-arturo.tex
+%  Lo de cada uno sale en grande; lo del compañero, en gris y pequeño.
+% =====================================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage[a4paper,margin=1.6cm,top=1.4cm,bottom=1.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{ifthen}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\providecommand{\yo}{Manuel}
+\definecolor{naranja}{HTML}{E8620C}
+\definecolor{coral}{HTML}{E0434F}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\small\color{gray}Exposición StreamIA \textbullet\ Grupo 10 \textbullet\ chuleta de \yo}
+\fancyfoot[R]{\small\color{gray}\thepage}
+\setlength{\parindent}{0pt}
+\newcommand{\senala}[1]{{\color{coral}\itshape [#1]}}
+\newcommand{\haz}[1]{{\color{naranja}\bfseries #1}}
+
+% \diapo{n.º}{quién}{título}{texto}
+\newcommand{\diapo}[4]{%
+  \ifthenelse{\equal{#2}{\yo}\OR\equal{#2}{Los dos}}{%
+    \par\noindent
+    \begin{minipage}[t]{4.6cm}\vspace{0pt}
+      \includegraphics[width=4.6cm,page=#1]{presentacion.pdf}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{\dimexpr\linewidth-5cm\relax}\vspace{0pt}
+      {\large\bfseries\color{naranja}#1. #3}\hfill{\small\color{gray}#2}\par\smallskip
+      {\fontsize{13}{17}\selectfont #4\par}
+    \end{minipage}\par\vspace{0.55cm}}{%
+    \par\noindent{\color{gray}\small\textbf{#1. #3 (#2)}: #4}\par\vspace{0.45cm}}}
+
+\begin{document}
+
+{\LARGE\bfseries StreamIA: chuleta de \yo}\par\smallskip
+{\color{gray}Grupo 10 \textbullet\ 15 minutos como máximo (sale a unos 13, con 5 de demo) \textbullet\
+Manuel unos 5 min y Arturo unos 7, más la demo a medias.
+Lo tuyo va en grande; lo del compañero, en gris para saber cuándo entras. No hace falta decirlo palabra por palabra.}
+\par\vspace{0.4cm}
+
+{\large\bfseries Antes de empezar (5 minutos antes)}\par\smallskip
+{\fontsize{12}{15}\selectfont
+\haz{1.} Doble clic en \texttt{run.bat} y esperar a que se abra el navegador.
+\haz{2.} Comprobar que en la biblioteca hay un vídeo \textbf{ya procesado} (el del alud) y tener a mano otro corto para subir en directo.
+\haz{3.} Red simulada en «Sin límite» y calidad en «Auto».
+\haz{4.} PDF de las diapositivas abierto; se cambia de ventana con \textbf{Alt+Tab}.
+Si no hay Internet no pasa nada: todo funciona sin conexión.\par}
+\vspace{0.5cm}
+
+\diapo{1}{Manuel}{Portada}{«Somos Arturo y Manuel, del grupo 10. Os presentamos \textbf{StreamIA}: un YouTube propio que, además, \textbf{entiende lo que se dice} en los vídeos».}
+
+\diapo{2}{Manuel}{El problema}{«Pensad en una \textbf{clase grabada de una hora}. Tiene tres problemas: \textbf{pesa mucho}, varios gigas en buena calidad; si la conexión va mal, \textbf{se corta}; y si queréis encontrar el minuto en que el profesor explica algo, \textbf{no se puede buscar}: hay que ir pasándolo a ojo. StreamIA resuelve los tres».}
+
+\diapo{3}{Manuel}{Qué hace con cada vídeo}{\senala{de izquierda a derecha} «Subes un vídeo y la aplicación hace cuatro cosas: lo \textbf{comprime} en tres calidades, lo prepara para que el reproductor \textbf{se adapte a tu conexión}, lo \textbf{transcribe} con inteligencia artificial y te deja \textbf{buscar} cualquier palabra y verlo por capítulos». \senala{caja de abajo} «Y todo funciona en tu ordenador, gratis y sin conexión: solo hace falta Python». \senala{dar paso} «Arturo os explica cómo está hecha por dentro».}
+
+\diapo{4}{Arturo}{Arquitectura}{«Es una aplicación \textbf{cliente-servidor}. El navegador habla con nuestra \textbf{API REST}, hecha en Python con \textbf{FastAPI}: subir un vídeo, pedir la biblioteca o buscar son llamadas a esa API. Cada vídeo entra en una \textbf{cola} y un hilo lo procesa en segundo plano, de uno en uno, en tres pasos: \textbf{ffmpeg} lo comprime y lo trocea en HLS, \textbf{Whisper} lo transcribe y se generan los \textbf{capítulos}. El estado se guarda en un \texttt{meta.json} por vídeo, sin base de datos. El navegador recibe el vídeo por \textbf{HTTP en segmentos} junto con los subtítulos, y lo reproduce con \textbf{hls.js}».}
+
+\diapo{5}{Arturo}{Compresión}{\senala{barras} «De un original de \textbf{82,6 MB} sacamos tres versiones: \textbf{1080p ocupa 47,4 MB}, un 43\,\% menos con la misma resolución; 720p, 27 MB; y \textbf{360p, solo 8,4 MB}, un 10\,\% del original. Los bitrates objetivo son \textbf{5 Mb/s, 2,8 y 0,8} de vídeo, y nunca se amplía por encima de la resolución original. Usamos \textbf{H.264 y AAC} porque son los únicos que reproduce cualquier navegador; H.265 o AV1 comprimirían más, pero su soporte es desigual». \senala{si da tiempo} «Las tres calidades salen de una sola ejecución de ffmpeg: decodifica una vez y divide la imagen con el filtro \texttt{split}».}
+
+\diapo{6}{Arturo}{Streaming adaptativo (HLS)}{«HLS trocea cada calidad en \textbf{segmentos de 4 segundos}. Una \textbf{lista maestra}, el \texttt{master.m3u8}, dice qué calidades hay y cuánto ancho de banda necesita cada una». \senala{camino blanco} «Cada 4 segundos el reproductor \textbf{mide a qué velocidad le llegan los trozos} y decide de qué calidad pide el siguiente: si la red empeora, baja; si mejora, sube. Prefiere \textbf{bajar antes que parar}». «Para poder saltar de una calidad a otra en cualquier corte, forzamos un \textbf{fotograma clave cada 2 segundos} en las tres versiones, así los segmentos quedan \textbf{alineados}». \senala{dar paso} «Manuel os cuenta la parte de IA».}
+
+\diapo{7}{Manuel}{La IA}{«Usamos \textbf{Whisper}, un modelo de reconocimiento de voz que funciona en el ordenador y es gratis. Convierte la voz en texto y nos da \textbf{el segundo exacto de cada palabra}. Con eso hacemos tres cosas: \textbf{subtítulos} automáticos; una \textbf{búsqueda} que te lleva justo al momento en que se dice la palabra; y \textbf{capítulos con resumen}. Los capítulos los hace la IA \textbf{Claude} si hay una clave de API, o un método nuestro que corta en las pausas largas y titula con las palabras más importantes. Y algo importante: \textbf{el vídeo nunca sale del ordenador}». \senala{dar paso} «Vamos a verlo funcionando».}
+
+\diapo{8}{Los dos}{Demo en directo (unos 5 minutos)}{%
+\ifthenelse{\equal{\yo}{Manuel}}{%
+\textbf{Tú haces los pasos 1 y 2}, luego le pasas el ratón a Arturo.\par\smallskip
+\haz{1. Subir un vídeo.} Arrastra el vídeo corto al recuadro de «Añadir vídeo». «Se sube, y en la cola veis los pasos: compresión, transcripción y capítulos». Mientras se procesa, abre el del \textbf{alud}, que ya está listo.\par\smallskip
+\haz{2. Buscar una palabra.} En el buscador de la derecha escribe \textbf{«minutos»} o \textbf{«montaña»}. «Las marcas amarillas de la línea de tiempo son donde se dice». Pulsa un resultado: salta a ese segundo. Pasa el ratón por la línea de tiempo: «veis la miniatura de cada momento». Abre la pestaña \textbf{Transcripción}: «se va iluminando palabra a palabra, como un karaoke».\par\smallskip
+{\color{gray}\small Arturo: 3. simular red lenta; 4. comparar calidades.}}{%
+{\color{gray}\small Manuel hace 1. subir un vídeo y 2. buscar una palabra. Cuando te pase el ratón:}\par\smallskip
+\haz{3. Simular una red lenta.} Pon «Simular red: \textbf{1,1 Mb/s (mala)}» y baja a la gráfica. «El servidor nos manda los trozos a 1,1 megas. La línea cian es el ancho de banda que estima el reproductor; la naranja, la calidad que descarga». Espera 15--20 s. «Primero gasta el búfer y, cuando ve que no llega, \textbf{baja de 1080p a 360p sin que el vídeo se pare}. Y queda anotado abajo, con el motivo». Vuelve a «Sin límite»: sube otra vez.\par\smallskip
+\haz{4. Comparar calidades.} Botón \textbf{Comparar calidades}. Arrastra la línea del centro: «a la izquierda 360p, a la derecha 1080p: veis los bloques y el desenfoque que mete la compresión». Usa la lupa si quieres.}}
+
+\diapo{9}{Manuel}{El reproductor}{\senala{solo si la demo ha fallado o ha ido muy rápida} «Aquí lo tenéis en una captura: la \textbf{forma de onda} del audio en la línea de tiempo, la \textbf{miniatura} al pasar el ratón, los resultados de la búsqueda \textbf{marcados} y la transcripción en modo \textbf{karaoke}». Si la demo ha ido bien, solo di «esto es lo que acabáis de ver» y pasa.}
+
+\diapo{10}{Arturo}{Red lenta}{«Es lo que acabáis de ver, medido: con la red a \textbf{1,1 Mb/s} baja de \textbf{1080p a 360p} con \textbf{cero cortes}, porque primero gasta los unos \textbf{15 segundos de búfer}. Para que se viera en directo dejamos el búfer en \textbf{12 a 20 segundos}: con la configuración por defecto, el reproductor se descargaba el vídeo entero en 2 segundos y ya no reaccionaba a la red».}
+
+\diapo{11}{Arturo}{Lo que pedía el enunciado}{\senala{los cinco iconos} «El enunciado pedía cinco aspectos y los cubrimos todos: \textbf{descarga}, por URL e incluso de YouTube con yt-dlp; \textbf{comunicación}, con nuestra API REST y el envío por HLS; \textbf{reproducción} adaptativa; \textbf{interacción}, con la búsqueda, los capítulos, los atajos y el comparador; y \textbf{compresión}, en H.264 y AAC». \senala{caja} «Y está empaquetada: \textbf{doble clic en \texttt{run.bat}} y funciona. Ffmpeg viene dentro de un paquete de Python, no hay que instalar nada más».}
+
+\ifthenelse{\equal{\yo}{Manuel}}{%
+\diapo{12}{Los dos}{Conclusiones}{{\color{gray}\small Arturo (iconos de la derecha): «El streaming adaptativo funciona: el vídeo no se corta. Y como futuro, usar la GPU, códecs más eficientes como AV1 y emitir en directo».}\par\smallskip
+\textbf{Tú} \senala{iconos de la izquierda}, \textbf{empiezas tú}: «Hemos podido \textbf{medir} la compresión que vimos en teoría, y la IA convierte un vídeo en algo que se puede \textbf{buscar como un texto}».}}{%
+\diapo{12}{Los dos}{Conclusiones}{{\color{gray}\small Manuel empieza (iconos de la izquierda): «Hemos podido medir la compresión que vimos en teoría, y la IA convierte un vídeo en algo que se puede buscar como un texto».}\par\smallskip
+\textbf{Tú} \senala{iconos de la derecha}: «El \textbf{streaming adaptativo} funciona: el vídeo no se corta. Y como trabajo futuro: usar la \textbf{GPU}, códecs más eficientes como \textbf{AV1} y emitir \textbf{en directo}».}}
+
+\diapo{13}{Manuel}{¿Preguntas?}{«Muchas gracias. El código está en GitHub, en el enlace de la diapositiva. ¿Alguna pregunta?». \senala{las técnicas las contesta Arturo}}
+
+\vspace{0.3cm}
+{\Large\bfseries Posibles preguntas del profesor}\par\smallskip
+{\color{gray}\small Entre corchetes, quién la contesta.}\par\medskip
+\begin{itemize}[leftmargin=*, itemsep=0.5em]
+  \item \textbf{¿Por qué HLS y no MPEG-DASH?} [Arturo] Safari reproduce HLS sin nada más, hls.js lo cubre en el resto de navegadores y ffmpeg lo genera directamente. DASH haría lo mismo, pero en Safari no funciona de serie.
+  \item \textbf{¿Por qué segmentos de 4 s y un fotograma clave cada 2 s?} [Arturo] Cada segmento tiene que empezar por un fotograma clave para poder cambiar de calidad ahí. Con un fotograma clave fijo cada 2 s, igual en las tres versiones, los cortes coinciden. Segmentos más cortos reaccionan antes a la red pero suponen más peticiones; 4 s es un término medio habitual.
+  \item \textbf{¿Cómo decide hls.js la calidad?} [Arturo] Mide lo que tarda en llegar cada segmento, calcula una media móvil exponencial del ancho de banda y elige la calidad más alta que cabe sin vaciar el búfer.
+  \item \textbf{¿Cómo simuláis la red lenta?} [Arturo] El reproductor pide los segmentos con \texttt{?kbps=N} y nuestro servidor los envía por bloques, esperando entre uno y otro para no pasar de esa velocidad.
+  \item \textbf{¿Por qué no Docker?} [Arturo] En Windows obliga a instalar Docker Desktop y WSL 2, y el profesor también tendría que hacerlo. Con Python basta: ffmpeg viene en el paquete \texttt{imageio-ffmpeg}.
+  \item \textbf{¿Por qué la 1080p ocupa menos que el original si tiene la misma resolución?} [Arturo] Porque el original iba a 9 Mb/s y nosotros limitamos la 1080p a 5 Mb/s. Es más compresión, con algo más de pérdida de calidad, que se ve en el comparador.
+  \item \textbf{¿Qué modelo de Whisper usáis?} [Manuel] El \texttt{small}, con faster-whisper y cuantizado a 8 bits para que vaya rápido en la CPU. Se puede cambiar por uno más grande en la configuración.
+  \item \textbf{¿Funciona sin Internet?} [Manuel] Sí, todo menos descargar de YouTube y los capítulos con Claude, que son opcionales.
+  \item \textbf{¿Cuánto tarda en procesar un vídeo?} [Manuel] En un portátil sin GPU, más o menos el doble de la duración para comprimir y otro tanto para transcribir.
+  \item \textbf{¿Cómo hacéis los capítulos sin IA?} [Arturo] Un capítulo por minuto aproximadamente; el corte se pone en la pausa más larga cerca de cada minuto, y el título son las tres palabras más representativas de ese trozo según TF-IDF.
+\end{itemize}
+
+\vspace{0.5cm}
+{\large\bfseries Cifras clave por si te quedas en blanco}\par\medskip
+{\fontsize{13}{17}\selectfont
+3 calidades: 360p, 720p y 1080p \textbullet\ H.264 + AAC \textbullet\ objetivo 0,8 / 2,8 / 5 Mb/s de vídeo \textbullet\
+segmentos de 4 s \textbullet\ fotograma clave cada 2 s \textbullet\
+82,6 MB $\rightarrow$ 47,4 (1080p, $-$43\,\%) / 27,0 / 8,4 MB \textbullet\
+red a 1,1 Mb/s: 1080p $\rightarrow$ 360p, 0 cortes \textbullet\ búfer 12--20 s \textbullet\
+Whisper \texttt{small} en local \textbullet\ FastAPI + hls.js + ffmpeg + yt-dlp \textbullet\ arranque: \texttt{run.bat}.\par}
+
+\end{document}
