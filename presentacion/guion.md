@@ -27,7 +27,7 @@ Quedan casi 2 minutos de margen. La demo es lo que más puntúa: no la recortéi
 
 ## Antes de empezar (5 minutos antes)
 
-- Arrancad la app con `run.bat` y dejad **ya procesado** un vídeo con voz (por ejemplo, el short del alud). Lo de procesar en directo se hace con uno corto, solo para enseñar que funciona.
+- Arrancad la app con `run.bat` y dejad **ya procesado** un vídeo con voz (por ejemplo, el short del reventón). Para subir en directo, usad el vídeo de la carpeta **DEMO StreamIA** del Escritorio («SUBIR ESTE EN LA DEMO - Nieve», 34 s).
 - Tened el navegador abierto en la app y el PDF en otra ventana. Cambiad entre ellas con **Alt+Tab**.
 - Si no hay red en clase, no pasa nada: todo funciona sin Internet, salvo descargar de YouTube.
 
@@ -53,7 +53,7 @@ Señalad el camino blanco: «Cada 4 segundos el reproductor decide de qué calid
 «Whisper convierte la voz en texto y nos da el segundo exacto de cada palabra. Con eso hacemos tres cosas: subtítulos automáticos, búsqueda que te lleva al segundo exacto, y capítulos con resumen. Los capítulos los puede hacer Claude, si hay una clave de API, o un método nuestro sin conexión. Y el vídeo nunca sale del ordenador».
 
 ## 8. Demo en directo (los dos, unos 5 minutos)
-1. **Subir un vídeo** (Manuel): arrastradlo, enseñad la barra de subida y los pasos del procesado. Mientras se procesa, abrid el que ya teníais preparado.
+1. **Subir un vídeo** (Manuel): arrastrad el de la carpeta DEMO StreamIA, enseñad la barra de subida y los pasos del procesado. Mientras se procesa, abrid el que ya teníais preparado.
 2. **Buscar una palabra** (Manuel): en el panel derecho, buscad una palabra que salga en el vídeo. Enseñad las marcas amarillas en la línea de tiempo y pulsad un resultado. Pasad el ratón por la línea de tiempo para enseñar las miniaturas, y la pestaña Transcripción con el karaoke.
 3. **Simular una red lenta** (Arturo): poned «Simular red: 1,1 Mb/s» y bajad a la gráfica. A los 15–20 s la calidad baja a 360p sin que el vídeo se pare, y el cambio queda en el registro.
 4. **Comparar calidades** (Arturo): abrid el comparador y arrastrad la línea entre 360p y 1080p para que se vean los artefactos de la compresión.

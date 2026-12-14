@@ -1,0 +1,59 @@
+% Chuleta de Manuel en UNA hoja, con todo su texto: pdflatex chuleta-manuel-1hoja.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage[a4paper,margin=1.3cm,top=1.0cm,bottom=1.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\definecolor{naranja}{HTML}{E8620C}
+\definecolor{coral}{HTML}{E0434F}
+\newcommand{\diapo}[2]{\par\smallskip{\large\bfseries\color{naranja}#1}\quad #2\par}
+\newcommand{\entra}[1]{\par\smallskip{\color{gray}\small\itshape #1}\par}
+\newcommand{\senala}[1]{{\color{coral}\itshape [#1]}}
+
+\begin{document}
+
+{\LARGE\bfseries StreamIA: chuleta de Manuel}\hfill{\color{gray}Grupo 10 \textbullet\ 15 min máx.}\par
+\smallskip
+{\small\color{gray}\textbf{Antes de empezar:} doble clic en \texttt{run.bat} \textbullet\ comprobar que el vídeo del reventón está ya procesado \textbullet\ tener abierta la carpeta \textbf{DEMO StreamIA} del Escritorio (vídeo de la nieve) \textbullet\ red en «Sin límite» y calidad en «Auto» \textbullet\ PDF de las diapositivas abierto (se cambia con Alt+Tab). Sin Internet también funciona.}
+\par\medskip\hrule
+
+\diapo{1. Portada}{«Somos Arturo y Manuel, del grupo 10. Os presentamos \textbf{StreamIA}: un YouTube propio que, además, \textbf{entiende lo que se dice} en los vídeos».}
+
+\diapo{2. El problema}{«Pensad en una \textbf{clase grabada de una hora}. Tiene tres problemas: \textbf{pesa mucho}, varios gigas en buena calidad; si la conexión va mal, \textbf{se corta}; y si queréis encontrar el minuto en que el profesor explica algo, \textbf{no se puede buscar}: hay que ir pasándolo a ojo. StreamIA resuelve los tres».}
+
+\diapo{3. Qué hace con cada vídeo}{\senala{círculos de izquierda a derecha} «Subes un vídeo y la aplicación hace cuatro cosas: lo \textbf{comprime} en tres calidades, lo prepara para que el reproductor \textbf{se adapte a tu conexión}, lo \textbf{transcribe} con inteligencia artificial y te deja \textbf{buscar} cualquier palabra y verlo por capítulos». \senala{caja de abajo} «Y todo funciona en tu ordenador, gratis y sin conexión: solo hace falta Python». \senala{dar paso} «Arturo os explica cómo está hecha por dentro».}
+
+\entra{Arturo: 4. Arquitectura, 5. Compresión y 6. HLS. Entras cuando diga «Manuel os cuenta la parte de IA».}
+
+\diapo{7. La IA}{«Usamos \textbf{Whisper}, un modelo de reconocimiento de voz que funciona en el ordenador y es gratis. Convierte la voz en texto y nos da \textbf{el segundo exacto de cada palabra}. Con eso hacemos tres cosas: \textbf{subtítulos} automáticos; una \textbf{búsqueda} que te lleva justo al momento en que se dice la palabra; y \textbf{capítulos con resumen}. Los capítulos los hace la IA \textbf{Claude} si hay una clave de API, o un método nuestro que corta en las pausas largas y titula con las palabras más importantes. Y algo importante: \textbf{el vídeo nunca sale del ordenador}». \senala{dar paso} «Vamos a verlo funcionando».}
+
+\diapo{8. Demo en directo: tus pasos 1 y 2}{%
+\textbf{1. Subir un vídeo.} Arrastra el vídeo \textbf{«SUBIR ESTE EN LA DEMO - Nieve»} de la carpeta \textbf{DEMO StreamIA} del Escritorio al recuadro de «Añadir vídeo». Di: «Se sube, y en la cola veis los pasos: compresión, transcripción y capítulos». Mientras se procesa, abre el del \textbf{reventón}, que ya está listo.\par\smallskip
+\textbf{2. Buscar una palabra.} En el buscador de la derecha escribe \textbf{«rueda»} o \textbf{«frena»}. Di: «Las marcas amarillas de la línea de tiempo son donde se dice». Pulsa un resultado: salta a ese segundo. Pasa el ratón por la línea de tiempo: «Veis la miniatura de cada momento». Abre la pestaña \textbf{Transcripción}: «Se va iluminando palabra a palabra, como un karaoke». \senala{pásale el ratón a Arturo}}
+
+\entra{Arturo: demo 3 (simular red lenta) y 4 (comparar calidades).}
+
+\diapo{9. El reproductor}{\senala{solo si la demo ha fallado o ha ido muy rápida} «Aquí lo tenéis en una captura: la \textbf{forma de onda} del audio en la línea de tiempo, la \textbf{miniatura} al pasar el ratón, los resultados de la búsqueda \textbf{marcados} y la transcripción en modo \textbf{karaoke}». Si la demo ha ido bien, solo di «Esto es lo que acabáis de ver» y pasa.}
+
+\entra{Arturo: 10. Red lenta y 11. Lo que pedía el enunciado.}
+
+\diapo{12. Conclusiones (empiezas tú)}{\senala{iconos de la izquierda} «Hemos podido \textbf{medir} la compresión que vimos en teoría, y la IA convierte un vídeo en algo que se puede \textbf{buscar como un texto}». \senala{Arturo sigue con los de la derecha}}
+
+\diapo{13. ¿Preguntas?}{«Muchas gracias. El código está en GitHub, en el enlace de la diapositiva. ¿Alguna pregunta?» \senala{las técnicas las contesta Arturo}}
+
+\par\medskip\hrule\smallskip
+{\large\bfseries Preguntas que contestas tú}\par\smallskip
+\begin{itemize}[leftmargin=*, itemsep=3pt, topsep=0pt]
+  \item \textbf{¿Qué modelo de Whisper usáis?} El \texttt{small}, con faster-whisper y cuantizado a 8 bits para que vaya rápido en la CPU. Se puede cambiar por uno más grande en la configuración.
+  \item \textbf{¿Funciona sin Internet?} Sí, todo menos descargar de YouTube y los capítulos con Claude, que son opcionales.
+  \item \textbf{¿Cuánto tarda en procesar un vídeo?} En un portátil sin GPU, más o menos el doble de la duración para comprimir y otro tanto para transcribir.
+\end{itemize}
+\medskip
+{\bfseries Cifras clave por si te quedas en blanco:} 3 calidades: 360p, 720p y 1080p \textbullet\ H.264 + AAC \textbullet\ segmentos de 4 s \textbullet\ 82,6 MB $\rightarrow$ 47,4 (1080p, $-$43\,\%) / 27 / 8,4 MB \textbullet\ red a 1,1 Mb/s: de 1080p a 360p sin cortes \textbullet\ Whisper \texttt{small} en local \textbullet\ arranque: \texttt{run.bat}.
+
+\end{document}
